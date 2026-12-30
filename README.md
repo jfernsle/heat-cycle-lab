@@ -9,8 +9,16 @@ The first eight examples follow the paper's numbering. The remaining presets are
 ## Three classroom investigations
 
 1. **Can a cycle pass the Carnot test and still fail?** Reset to Cycle 4. Lower only the hot reservoir to 500 K. The gas still reaches 600 K. The proposed entropy balance is positive (about 3.985 J/K), yet the last part of stroke 2 → 3 requires heat input above 500 K. Play to see the pause, then trace the rest of the proposed loop. Which region of the cumulative entropy graph slopes down?
-2. **Which temperatures matter for refrigeration?** Select **Try a working refrigerator**. This reversed Brayton example uses gas extrema of 240 and 390 K with reservoirs at 270 and 300 K. Change to heat pump mode and explain the difference of one between the COPs. Match the reservoirs to the gas extrema and identify the first forbidden contact. Repeat with Carnot.
-3. **Can a less efficient engine produce less total entropy?** Reset and save the engine. Choose a different cycle at the same reservoir temperatures. Compare total entropy per cycle and entropy per joule supplied. Explain why only the latter ranks efficiency unambiguously. The saved comparison lasts until cleared or the page reloads.
+2. **Which temperatures matter for refrigeration?** Select **Refrigerator**, then **Try a working refrigerator**. This reversed Brayton example uses gas extrema of 240 and 390 K with reservoirs at 270 and 300 K. Change to heat pump mode and explain the difference of one between the COPs. Match the reservoirs to the gas extrema and identify the first forbidden contact. Repeat with Carnot.
+3. **Can a less efficient engine produce less total entropy?** Reset and save the engine. Choose a different cycle at the same reservoir temperatures. Compare total entropy per cycle and entropy per joule supplied. Explain why only the latter ranks efficiency unambiguously. Each mode stores its own comparison until cleared or the page reloads.
+
+## Comparing devices
+
+The demo button loads an idealized closed Brayton engine, a reversed Brayton refrigerator or a reversed Brayton heat pump for the selected mode. The engine uses a 1100 K heat source and a 300 K sink. The refrigerator cools a 270 K space and rejects heat at a 300 K reservoir. The pump draws heat from a 280 K source to heat a 320 K reservoir. These are model cycles, with no claim of measured hardware performance.
+
+Save a feasible device, then change the gas or reservoir temperatures, ratio or process order. Each comparison includes the performance, the corresponding Carnot limit and entropy produced per joule of heat supplied (engine), removed (refrigerator) or delivered (heat pump). The performance and limit share a numerical scale. Other quantities have individual zero-based scales shared by each pair. Smaller pairs identify changed numerical parameters.
+
+Different bath temperatures are allowed. With ΔS for the universe and positive heat magnitudes, the engine obeys ΔS/Qin = (ηCarnot − η)/Tc. For refrigerators ΔS/Qcold = (1/COP − 1/COPCarnot)/Th. For heat pumps ΔS/Qhot = (1/COP − 1/COPCarnot)/Tc. Changing the baths changes these benchmarks.
 
 ## Assumptions
 

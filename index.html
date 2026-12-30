@@ -10,7 +10,7 @@
 <label>Load example <select id="preset"></select></label></div>
 <section class="controls">
 <div class="bar modes"><div class="switch" id="modes"><button data-mode="engine">Heat engine</button><button data-mode="fridge">Refrigerator</button><button data-mode="pump">Heat pump</button></div>
-<div><button id="demo">Try a working refrigerator</button> <button id="reset">Reset</button></div></div>
+<div><button id="demo">Try a working heat engine</button> <button id="reset">Reset</button></div></div>
 <div class="ranges">
 <label>Gas minimum <output id="lowOut"></output><input type="range" id="low" min="150" max="600" step="5"></label>
 <label>Gas maximum <output id="highOut"></output><input type="range" id="high" min="170" max="1000" step="5"></label>
@@ -20,20 +20,21 @@
 </div>
 <div class="bar links"><span id="ratios"></span><label><input type="checkbox" id="link" checked> Match reservoirs to gas extrema</label></div>
 </section>
-<div class="grid">
-<section><div class="bar"><h2>Stroke sequence</h2><div class="switch"><button id="three">3 strokes</button><button id="four">4 strokes</button></div></div>
+<section class="builder"><div class="bar"><h2>Stroke sequence</h2><small id="direction"></small><div class="switch"><button id="three">3 strokes</button><button id="four">4 strokes</button></div><div class="bar actions"><button id="flip">⇄ &nbsp;Other solution</button><button id="clear">Clear all</button></div></div>
 <p>Drag a process to a slot, or select a slot and tap a process. Drag the dotted handles to swap strokes.</p>
-<small id="direction"></small><div id="slots"></div>
-<div class="bar actions"><button id="flip">⇄ &nbsp;Other solution</button><button id="clear">Clear all</button></div>
-<h2>Processes</h2>
+<div id="slots"></div>
+
+
 <div id="palette"></div>
 </section>
+<div class="grid">
+<section id="motion" hidden></section>
 <section class="plot"><div class="bar"><h2>Pressure–volume diagram</h2><b id="status"></b></div>
 <div id="chart" aria-live="polite"></div>
 <div id="metrics"></div><div id="verdict" role="status"></div>
 </section>
 </div>
-<section id="motion" hidden></section>
+<section id="compare" hidden></section>
 <section id="data"></section>
 <details><summary>How the model works</summary>
 <p>One mole of monatomic ideal gas follows internally reversible strokes with γ = 5/3. Each curve obeys pV<sup>β</sup> = constant, with constant volume treated separately. The linear stroke follows p ∝ V. No heat is regenerated.</p>

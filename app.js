@@ -26,12 +26,20 @@ for(const key of ['low','high','cold','hot','shape']){
 }
 $('link').onchange=()=>configure({})
 $('reset').onclick=()=>{settings={...defaults};$('link').checked=true;setOrder('APV')}
+const deviceNames={engine:'heat engine',fridge:'refrigerator',pump:'heat pump'}
+const demos={
+ engine:{low:340,high:990,cold:300,hot:1100,shape:.70},
+ fridge:{low:240,high:390,cold:270,hot:300,shape:.97},
+ pump:{low:255,high:365,cold:280,hot:320,shape:.97}
+}
 $('demo').onclick=()=>{
  $('link').checked=false
- settings={low:240,high:390,cold:270,hot:300,shape:.97,mode:'fridge'}
+ settings={mode:settings.mode,...demos[settings.mode]}
  order='APAP';flip=false;active=0;render()
 }
 function controls(z){
+ $('demo').textContent='Try a working '+deviceNames[settings.mode]
+ $('compare').hidden=!!z.error
  for(const el of $('modes').children)el.setAttribute('aria-pressed',settings.mode===el.dataset.mode)
  for(const key of ['low','high','cold','hot']){
    $(key).value=settings[key];$(key+'Out').textContent=settings[key]+' K'

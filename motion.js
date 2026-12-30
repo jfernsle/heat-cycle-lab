@@ -1,4 +1,5 @@
-let frame=0,reference=null
+const references={}
+let frame=0
 function stopMotion(){cancelAnimationFrame(frame);frame=0}
 function fixed(x,n=3){return Math.abs(x)<.5*10**(-n)?(0).toFixed(n):x.toFixed(n)}
 function mountMotion(z){
@@ -37,7 +38,7 @@ function mountMotion(z){
  <p>Gas plus reservoirs. A falling section would require negative entropy production, even if the final value is positive.</p>
  </div>
  </div>
- <div id="compare"></div>`
+`
  const entropyAt=x=>{
    const i=Math.min(n-1,Math.floor(x))
    return prefix[i]+partial(z.strokes[i],x-i).entropy
@@ -102,17 +103,25 @@ function mountMotion(z){
  }
  function play(){
    if(frame){pause();return}
+   const bounds=box.getBoundingClientRect()
+   if(innerWidth>780 && (bounds.top<0||bounds.bottom>innerHeight)){
+     box.scrollIntoView({block:'start'})
+   }
    if(position>=n)show(0)
    pausedAtFault=false
-   const initial=position,start=performance.now(),next=events.find(a=>a>initial+1e-8)
+   let start
+   const initial=position,next=events.find(a=>a>initial+1e-8)
    $('play').textContent='Ⅱ Pause'
    function tick(now){
-     const x=Math.min(n,initial+(now-start)/3800)
+     // The first frame timestamp can precede the click that requested it.
+     start??=now
+     const x=Math.min(n,initial+Math.max(0,now-start)/3800)
      if(next!==undefined&&x>=next){show(next);pausedAtFault=true;pause();return}
      show(x)
      if(x>=n)pause()
      else frame=requestAnimationFrame(tick)
    }
+   show(initial)
    frame=requestAnimationFrame(tick)
  }
  $('play').onclick=play
@@ -123,16 +132,45 @@ function mountMotion(z){
  comparison(z)
 }
 function comparison(z){
- const el=$('compare')
- if(z.reverse){el.hidden=true;return}
- const value=1000*z.entropy/z.Qin
- const match=reference&&reference.hot===z.hot&&reference.cold===z.cold
- const max=Math.max(value,match?reference.value:0,.001)
- const row=(name,v,eta)=>`<div class="compareRow"><span>${name} · η ${pct(eta)}</span><div><i style="width:${Math.max(0,v/max*100)}%"></i></div><b>${fixed(v)} mJ/K per J</b></div>`
- el.innerHTML=`<div class="bar"><h3>Entropy produced per joule of heat input</h3><div><button id="save" ${z.feasible?'':'disabled'}>Save current engine</button> ${reference?'<button id="forget">Clear</button>':''}</div></div>
- <p>At fixed reservoir temperatures, ΔS / Qᵢₙ = (ηC − η) / Tc. A lower efficiency produces more entropy for the same heat input.</p>`+
- (z.feasible?row('Current',value,z.performance):'<p>Only feasible engines can be compared.</p>')+
- (match?row('Saved '+reference.key,reference.value,reference.eta):reference?`<p>Restore the saved reservoirs (${reference.cold} K and ${reference.hot} K) to compare.</p>`:'')
- $('save').onclick=()=>{reference={value,eta:z.performance,cold:z.cold,hot:z.hot,key:order};comparison(z)}
- if($('forget'))$('forget').onclick=()=>{reference=null;comparison(z)}
+ const el=$('compare'), mode=z.mode, saved=references[mode]
+ const device=deviceNames[mode]
+ const current={
+   name:($('preset').value?$('preset').selectedOptions[0].textContent:'Custom')+
+     ' · '+z.strokes.map(u=>u.k).join(' → ')+(flip?' (alternate)':''),
+   performance:z.performance, carnot:z.carnot,
+   normalized:1000*Math.max(0,z.entropy)/(mode==='pump'?z.Qout:z.Qin),
+   low:z.Tmin,high:z.Tmax,cold:z.cold,hot:z.hot,V:z.ratio.V,p:z.ratio.p
+ }
+ const rows=[]
+ if(z.feasible)rows.push(['Current',current])
+ if(saved)rows.push(['Saved',saved])
+ const changed=saved&&(current.hot!==saved.hot||current.cold!==saved.cold)
+ const heat={engine:'heat supplied to the gas',fridge:'heat removed from the cold reservoir',pump:'heat delivered to the hot reservoir'}[mode]
+ const symbol=z.reverse?'COP':'η'
+ const format=z.reverse?x=>fixed(x):pct
+ function bars(title,key,display,unit=''){
+   const performanceScale=key==='performance'||key==='carnot'
+   const max=performanceScale?(z.reverse?Math.max(...rows.map(([,r])=>r.carnot)):1):
+     Math.max(1e-10,...rows.map(([,r])=>r[key]))
+   return '<div class="measure"><h3>'+title+'</h3>'+rows.map(([label,r])=>
+     `<div class="compareRow" data-series="${label}"><span>${label}</span><div><i style="width:${100*r[key]/max}%"></i></div><b>${display(r[key])}${unit}</b></div>`
+   ).join('')+'</div>'
+ }
+ const params=[['cold','Cold reservoir'],['hot','Hot reservoir'],['low','Gas minimum'],['high','Gas maximum'],['V','Volume ratio'],['p','Pressure ratio']]
+ const diffs=rows.length===2?params.filter(([key])=>Math.abs(current[key]-saved[key])>1e-7):[]
+ const note=changed?'Reservoir temperatures differ. Compare each device with its own Carnot limit. Entropy per joule and performance can rank differently.':
+   z.reverse?'At fixed reservoir temperatures, a higher COP produces less entropy for the same useful heat transfer.':
+   'At fixed reservoir temperatures, ΔS / Q<sub>in</sub> = (η<sub>C</sub> − η) / T<sub>c</sub>. Higher efficiency produces less entropy for the same heat input.'
+ el.innerHTML=`<div class="bar"><h2>Compare ${device}s</h2><div><button id="save" ${z.feasible?'':'disabled'}>Save current ${device}</button> ${saved?'<button id="forget">Clear saved</button>':''}</div></div>
+ ${z.feasible?'':'<p class="fail">The current cycle is impossible with these contacts. Only feasible cycles appear in the bars.</p>'}
+ <div class="series">${rows.map(([key,r])=>`<span data-series="${key}"><b>${key}</b> · ${r.name}</span>`).join('')}</div>`+
+ (rows.length?`<div class="measures">
+ ${bars(z.reverse?(mode==='pump'?'Heating COP':'Cooling COP'):'Thermal efficiency','performance',x=>symbol+' = '+format(x))}
+ ${bars('Carnot limit','carnot',x=>symbol+'<sub>C</sub> = '+format(x))}
+ ${bars('Entropy per joule of '+heat,'normalized',x=>fixed(x),' mJ/K per J')}
+ </div>`:'')+
+ (diffs.length?'<h3>Changed parameters</h3><div class="changes">'+diffs.map(([k,name])=>bars(name,k,x=>k.length===1?fixed(x):fixed(x,0)+' K')).join('')+'</div>':'')+
+ (z.feasible?'<p>'+note+'</p>':'')
+ $('save').onclick=()=>{references[mode]=current;comparison(z)}
+ if($('forget'))$('forget').onclick=()=>{delete references[mode];comparison(z)}
 }
