@@ -37,3 +37,15 @@ Work uses the exact integral of pressure against volume in kPa L = J. Heat follo
 ## Checks
 
 Run `node test.cjs` for the exhaustive order and energy checks. The optional UI smoke test `node browser-test.cjs` requires Playwright and Google Chrome. Run both from the project directory.
+
+## Entropy comparison exercise
+
+Reset, choose Cycle 5 (isothermal, isobaric, isochoric), save the engine, then choose **Other solution**. Switch **Compare entropy** between the three bases without resaving. The alternate engine produces more entropy per cycle but less per joule of heat absorbed and per joule of work produced. The animation always displays cumulative entropy in J/K. For refrigeration the heat denominator is cooling supplied, for heating it is heat delivered, and for either the work denominator is positive work input.
+
+## Which cycles can refrigerate?
+
+Reset, select Refrigerator, load Otto, move the volume ratio fully right, and set the cold and hot reservoirs to 400 K and 450 K. The cold contact ends at about 385.49 K and the hot contact ends at about 466.94 K. Both transfers are allowed. Heat pump mode uses the same contacts.
+
+With the app's two fixed baths, continuous gas temperature, one passive contact per heat-transfer stroke and no regeneration, the warmest gas absorbing heat must be at or below the cold bath. The coolest gas rejecting heat must be at or above the hot bath. Therefore each change between absorption and rejection needs an intervening adiabatic stroke. With four strokes the two adiabats alternate with the two contacts. The test suite finds a working setting for every such order (32 counting rotations) at gas extrema of 300 and 600 K.
+
+For reversed Brayton, set a = (pmax/pmin)^((γ−1)/γ). The cold contact runs from Tmin to Tmax/a and the hot contact from Tmax to a Tmin. Thus some distinct pair of ordered baths can work if Tmax/a < a Tmin, with a < Tmax/Tmin for nonzero heat exchange. For γ = 5/3 this gives a lower pressure-ratio boundary of (Tmax/Tmin)^(5/4). A preset bath pair also requires Tmax/a ≤ Tc and a Tmin ≥ Th. The finite slider grid may exclude narrow intervals.

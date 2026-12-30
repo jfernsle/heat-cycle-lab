@@ -23,8 +23,28 @@ for(const mode of ['engine','fridge','pump']){
  assert.equal(await l('.changes .measure').count(),1)
  assert.equal(await l('.measures .compareRow').count(),6)
  assert.match(await l('#compare').textContent(),/temperatures differ/)
+ for(const basis of ['cycle','work','heat']){
+   await l('#entropyBasis').selectOption(basis)
+   assert.equal(await l('.measures .measure').last().locator('b').count(),2)
+ }
  await l('#forget').click()
 }
+await l('#reset').click()
+await l('#preset').selectOption('TPV')
+await l('#save').click()
+await l('#flip').click()
+for(const [basis,expect] of [['cycle',[8.787,7.842]],['heat',[1.221,1.258]],['work',[9.120,10.245]]]){
+ await l('#entropyBasis').selectOption(basis)
+ const values=await l('.measures .measure').last().locator('b').allTextContents()
+ assert.deepEqual(values.map(parseFloat),expect)
+}
+await l('#forget').click()
+await l('[data-mode=fridge]').click()
+await l('#preset').selectOption('AVAV')
+await slider('shape',1)
+await slider('cold',400)
+await slider('hot',450)
+assert.match(await l('#verdict').textContent(),/Allowed/)
 await l('#reset').click()
 for(const k of await l('#preset option').evaluateAll(a=>a.map(e=>e.value).filter(Boolean))){
  await l('#preset').selectOption(k)

@@ -89,3 +89,29 @@ for(const mode of ['engine','fridge','pump']){
  near(z.performance,z.carnot)
 }
 console.log(trials,'mode and shape cases passed, including endpoint entropy checks.')
+
+// Can any ordered reservoir pair serve this loop? Use the actual 5 K slider grid.
+let coolingOrders=0
+function refrigeration(key=''){
+  if(key.length<4)for(const k of Object.keys(types))refrigeration(key+k)
+  if(key.length<3||solve(key).error)return
+  function witness(){
+    for(const flip of [false,true])for(let i=0;i<=100;i++){
+      const options={mode:'fridge',shape:i/100}
+      const {strokes}=solve(key,flip,options)
+      const limits=sign=>strokes.filter(u=>sign*u.Q>0).flatMap(u=>[u.s.T,u.e.T])
+      const cold=5*Math.ceil(Math.max(...limits(1))/5-1e-8)
+      const hot=5*Math.floor(Math.min(...limits(-1))/5+1e-8)
+      if(cold>=hot)continue
+      for(const mode of ['fridge','pump'])assert.ok(solve(key,flip,{...options,mode,cold,hot}).feasible)
+      return true
+    }
+    return false
+  }
+  const works=witness()
+  assert.equal(works,/^(A[^A]A[^A]|[^A]A[^A]A)$/.test(key),key)
+  if(works)coolingOrders++
+}
+refrigeration()
+assert.equal(coolingOrders,32)
+console.log(coolingOrders,'ordered sequences have a working refrigerator and heat pump at gas extrema 300 and 600 K.')

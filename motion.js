@@ -1,4 +1,5 @@
 const references={}
+let entropyBasis='heat'
 let frame=0
 function stopMotion(){cancelAnimationFrame(frame);frame=0}
 function fixed(x,n=3){return Math.abs(x)<.5*10**(-n)?(0).toFixed(n):x.toFixed(n)}
@@ -138,7 +139,8 @@ function comparison(z){
    name:($('preset').value?$('preset').selectedOptions[0].textContent:'Custom')+
      ' · '+z.strokes.map(u=>u.k).join(' → ')+(flip?' (alternate)':''),
    performance:z.performance, carnot:z.carnot,
-   normalized:1000*Math.max(0,z.entropy)/(mode==='pump'?z.Qout:z.Qin),
+   entropy:Math.abs(z.entropy)<1e-10?0:z.entropy,
+   heat:mode==='pump'?z.Qout:z.Qin,work:Math.abs(z.W),
    low:z.Tmin,high:z.Tmax,cold:z.cold,hot:z.hot,V:z.ratio.V,p:z.ratio.p
  }
  const rows=[]
@@ -146,31 +148,49 @@ function comparison(z){
  if(saved)rows.push(['Saved',saved])
  const changed=saved&&(current.hot!==saved.hot||current.cold!==saved.cold)
  const heat={engine:'heat supplied to the gas',fridge:'heat removed from the cold reservoir',pump:'heat delivered to the hot reservoir'}[mode]
+ const bases={
+   cycle:['Per cycle','Entropy produced per cycle',' J/K'],
+   heat:['Per joule of heat '+({engine:'absorbed',fridge:'removed',pump:'delivered'})[mode],'Entropy per joule of '+heat,' mJ/K per J'],
+   work:['Per joule of work '+(z.reverse?'supplied':'produced'),'Entropy per joule of work '+(z.reverse?'input':'output'),' mJ/K per J']
+ }
+ const [,title,units]=bases[entropyBasis]
  const symbol=z.reverse?'COP':'η'
  const format=z.reverse?x=>fixed(x):pct
  function bars(title,key,display,unit=''){
+   const value=r=>key==='entropy'&&entropyBasis!=='cycle'?1000*r.entropy/r[entropyBasis]:r[key]
    const performanceScale=key==='performance'||key==='carnot'
    const max=performanceScale?(z.reverse?Math.max(...rows.map(([,r])=>r.carnot)):1):
-     Math.max(1e-10,...rows.map(([,r])=>r[key]))
+     Math.max(1e-10,...rows.map(([,r])=>value(r)))
    return '<div class="measure"><h3>'+title+'</h3>'+rows.map(([label,r])=>
-     `<div class="compareRow" data-series="${label}"><span>${label}</span><div><i style="width:${100*r[key]/max}%"></i></div><b>${display(r[key])}${unit}</b></div>`
+     `<div class="compareRow" data-series="${label}"><span>${label}</span><div><i style="width:${100*value(r)/max}%"></i></div><b>${display(value(r))}${unit}</b></div>`
    ).join('')+'</div>'
  }
  const params=[['cold','Cold reservoir'],['hot','Hot reservoir'],['low','Gas minimum'],['high','Gas maximum'],['V','Volume ratio'],['p','Pressure ratio']]
  const diffs=rows.length===2?params.filter(([key])=>Math.abs(current[key]-saved[key])>1e-7):[]
- const note=changed?'Reservoir temperatures differ. Compare each device with its own Carnot limit. Entropy per joule and performance can rank differently.':
+ const note=entropyBasis==='cycle'?
+   'Total entropy depends on how much heat the device transfers. A more efficient engine can produce more entropy in one cycle.'+(changed?' The reservoir temperatures also differ.':''):
+   changed?'Reservoir temperatures differ. Compare each device with its own Carnot limit. Entropy per joule and performance can rank differently.':
+   entropyBasis==='work'?(z.reverse?
+     'At fixed reservoir temperatures, a higher COP produces less entropy for the same work input.':
+     'At fixed reservoir temperatures, ΔS / W = (η<sub>C</sub> / η − 1) / T<sub>c</sub>. Compare engines doing equal work.'):
    z.reverse?'At fixed reservoir temperatures, a higher COP produces less entropy for the same useful heat transfer.':
    'At fixed reservoir temperatures, ΔS / Q<sub>in</sub> = (η<sub>C</sub> − η) / T<sub>c</sub>. Higher efficiency produces less entropy for the same heat input.'
  el.innerHTML=`<div class="bar"><h2>Compare ${device}s</h2><div><button id="save" ${z.feasible?'':'disabled'}>Save current ${device}</button> ${saved?'<button id="forget">Clear saved</button>':''}</div></div>
  ${z.feasible?'':'<p class="fail">The current cycle is impossible with these contacts. Only feasible cycles appear in the bars.</p>'}
+ <label class="basis">Compare entropy <select id="entropyBasis">${Object.entries(bases).map(([key,[name]])=>`<option value="${key}" ${entropyBasis===key?'selected':''}>${name}</option>`).join('')}</select></label>
  <div class="series">${rows.map(([key,r])=>`<span data-series="${key}"><b>${key}</b> · ${r.name}</span>`).join('')}</div>`+
  (rows.length?`<div class="measures">
  ${bars(z.reverse?(mode==='pump'?'Heating COP':'Cooling COP'):'Thermal efficiency','performance',x=>symbol+' = '+format(x))}
  ${bars('Carnot limit','carnot',x=>symbol+'<sub>C</sub> = '+format(x))}
- ${bars('Entropy per joule of '+heat,'normalized',x=>fixed(x),' mJ/K per J')}
+ ${bars(title,'entropy',x=>fixed(x),units)}
  </div>`:'')+
  (diffs.length?'<h3>Changed parameters</h3><div class="changes">'+diffs.map(([k,name])=>bars(name,k,x=>k.length===1?fixed(x):fixed(x,0)+' K')).join('')+'</div>':'')+
  (z.feasible?'<p>'+note+'</p>':'')
+ $('entropyBasis').onchange=e=>{
+   entropyBasis=e.target.value
+   comparison(z)
+   $('entropyBasis').focus({preventScroll:true})
+ }
  $('save').onclick=()=>{references[mode]=current;comparison(z)}
  if($('forget'))$('forget').onclick=()=>{delete references[mode];comparison(z)}
 }
