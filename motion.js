@@ -1,5 +1,6 @@
 const references={}
 let entropyBasis='heat'
+let allEntropy=true
 let frame=0
 function stopMotion(){cancelAnimationFrame(frame);frame=0}
 function fixed(x,n=3){return Math.abs(x)<.5*10**(-n)?(0).toFixed(n):x.toFixed(n)}
@@ -35,10 +36,10 @@ function mountMotion(z){
  <div id="contact"></div><p id="energy"></p>
  </div>
  <div>
- <h3>Cumulative ΔS of the universe <span>J/K</span></h3>
+ <div class="bar"><h3>Cumulative ΔS <span>J/K</span></h3><label><input id="allEntropy" type="checkbox" ${allEntropy?'checked':''}> Show all three</label></div>
  <div id="trace"></div>
- <div class="bar"><b id="running"></b><span>Equal time per stroke</span></div>
- <p>Gas plus reservoirs. A falling section would require negative entropy production, even if the final value is positive.</p>
+ <div id="balance"></div>
+ <p>The gas and reservoirs can each lose entropy. Only a decrease in their sum violates the second law. Numbers along the bottom mark states.</p>
  </div>
  </div>
 `
@@ -48,29 +49,46 @@ function mountMotion(z){
  }
  $('scene').onchange=scene
  scene()
- const entropyAt=x=>{
+ const totals=x=>{
    const i=Math.min(n-1,Math.floor(x))
-   return prefix[i]+partial(z.strokes[i],x-i).entropy
+   const point=partial(z.strokes[i],x-i)
+   const universe=prefix[i]+point.entropy
+   return [point.S,universe-point.S,universe]
  }
  const xs=Array.from({length:n*80+1},(_,j)=>j/80)
  for(const [i,s] of z.strokes.entries())if(s.bad)xs.push(...s.bad.map(t=>t+i))
  xs.sort((a,b)=>a-b)
- const values=xs.map(entropyAt)
- const lo=Math.min(0,...values),hi=Math.max(0,...values)
- const range=Math.max(hi-lo,1e-6),mid=(hi+lo)/2
- const X=x=>76+x*402/n,Y=y=>116-(y-mid)*168/range
- const line=(x,y,u,v,color,w=1)=>`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${color}" stroke-width="${w}"/>`
- let graph='<svg viewBox="0 0 510 256" fill="#445b6d" font-size="14">'
- for(let i=0;i<=n;i++)graph+=line(X(i),20,X(i),211,'#d8e3e7')+`<text x="${X(i)}" y="234" text-anchor="middle">${i===n?'1':i+1}</text>`
- for(const y of [hi,0,lo].filter((v,i,a)=>i===1||Math.abs(v)>.12*range)){
-   graph+=line(76,Y(y),478,Y(y),y===0?'#61788b':'#d8e3e7')+`<text x="68" y="${Y(y)+5}" text-anchor="end">${fixed(y)}</text>`
+ const samples=xs.map(totals)
+ const colors=['#116ca8','#a54c0b','#087456']
+ const names=['Gas','Reservoirs','Universe']
+ const X=x=>77+x*419/n
+ let Y
+ function drawEntropy(){
+   const series=allEntropy?[0,1,2]:[2]
+   const ys=samples.flatMap(v=>series.map(j=>v[j]))
+   const lo=Math.min(0,...ys),hi=Math.max(0,...ys)
+   const range=Math.max(hi-lo,1e-6),mid=(hi+lo)/2
+   Y=y=>109-(y-mid)*168/range
+   const line=(x,y,u,v,color)=>`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${color}"/>`
+   let graph='<svg viewBox="0 0 514 236" role="img" aria-label="Cumulative entropy changes in joules per kelvin" fill="#445b6d">'
+   for(let i=0;i<=n;i++)graph+=line(X(i),12,X(i),202,'#d8e3e7')+`<text x="${X(i)}" y="226" text-anchor="middle">${i===n?'1':i+1}</text>`
+   for(const y of [hi,0,lo].filter((v,i)=>i===1||Math.abs(v)>.12*range)){
+     graph+=line(77,Y(y),496,Y(y),y===0?'#61788b':'#d8e3e7')+`<text x="69" y="${Y(y)+5}" text-anchor="end">${fixed(y,2)}</text>`
+   }
+   for(const j of series){
+     const path=xs.map((x,i)=>[X(x),Y(samples[i][j])]).join('L')
+     graph+=`<path d="M${path}" fill="none" stroke="${colors[j]}" stroke-width="${j===2?3.6:3}" stroke-dasharray="${['10 5','3 4','none'][j]}"/>`
+   }
+   for(const [i,s] of z.strokes.entries())if(s.bad){
+     const pts=xs.filter(x=>x>=i+s.bad[0]&&x<=i+s.bad[1])
+     graph+='<path fill="none" stroke="#b51d44" stroke-width="4" d="M'+pts.map(x=>[X(x),Y(totals(x)[2])]).join('L')+'"/>'
+   }
+   $('trace').innerHTML=graph+'<line id="traceTime" y1="10" y2="202" stroke="#233c4c" stroke-opacity=".35"/>'+
+     series.map(j=>`<circle id="dot${j}" r="${j===2?6:5}" fill="${j===2?'#ffda60':'white'}" stroke="${colors[j]}" stroke-width="2.5"/>`).join('')+'</svg>'
+   $('balance').innerHTML=names.map((name,j)=>`<span style="color:${colors[j]}"><i></i>${name}<b id="total${j}"></b></span>`).join('')
  }
- graph+='<path fill="none" stroke="#087e72" stroke-width="3" d="M'+xs.map((x,i)=>[X(x),Y(values[i])]).join('L')+'"/>'
- for(const [i,s] of z.strokes.entries())if(s.bad){
-   const pts=xs.filter(x=>x>=i+s.bad[0]&&x<=i+s.bad[1])
-   graph+='<path fill="none" stroke="#b51d44" stroke-width="4" d="M'+pts.map(x=>[X(x),Y(entropyAt(x))]).join('L')+'"/>'
- }
- $('trace').innerHTML=graph+'<circle id="dot" r="6" fill="#ffda60" stroke="#142e42" stroke-width="2"/></svg>'
+ drawEntropy()
+ $('allEntropy').onchange=e=>{allEntropy=e.target.checked;drawEntropy();show(position)}
  const vmax=Math.max(...z.states.map(s=>s.V))
  let position=0,pausedAtFault=false
  function show(x){
@@ -90,8 +108,12 @@ function mountMotion(z){
    $('instant').textContent=fixed(V,2)+' L   ·   '+fixed(p,1)+' kPa'
    const work=heat-z.gas.cv*(T-u.s.T)
    $('energy').textContent='This stroke so far · Q = '+fixed(heat,1)+' J   ·   W = '+fixed(work,1)+' J'
-   $('running').textContent='ΔS = '+fixed(entropyAt(x))+' J/K'
-   $('dot').setAttribute('cx',X(x));$('dot').setAttribute('cy',Y(entropyAt(x)))
+   for(const attr of ['x1','x2'])$('traceTime').setAttribute(attr,X(x))
+   totals(x).forEach((v,j)=>{
+     $('total'+j).textContent=fixed(v)
+     const dot=$('dot'+j)
+     if(dot){dot.setAttribute('cx',X(x));dot.setAttribute('cy',Y(v))}
+   })
    plot.locate(point)
    for(const k of ['cold','hot']){
      $(k+'Bath').setAttribute('opacity',u.bath===k?1:.48)

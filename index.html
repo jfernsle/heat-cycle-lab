@@ -5,12 +5,14 @@
 <title>Heat Cycle Lab · Ideal gas engines</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="poly.css">
-<header><div class="wrap bar"><strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#087e72"/><path d="M8 8Q14 17 28 17V28Q14 27 8 18Z" fill="none" stroke="white" stroke-width="2"/></svg> Heat Cycle Lab</strong><span id="mast">THERMODYNAMICS</span><button id="theme">Cal Poly preview</button></div></header>
+<header><div class="wrap bar"><strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#087e72"/><path d="M8 8Q14 17 28 17V28Q14 27 8 18Z" fill="none" stroke="white" stroke-width="2"/></svg> Heat Cycle Lab</strong><span id="mast">THERMODYNAMICS</span><button id="theme">Original theme</button></div></header>
 <main class="wrap">
 <div class="bar intro"><div><h1>Which gas cycles can work?</h1>
 <p>Build a heat engine, refrigerator or heat pump. Compare efficiency or COP, then test whether the second law allows every stroke.</p>
 <p>The gas returns to its initial state, so its <b>net entropy change is zero</b>. The gas and reservoirs together usually gain entropy. Their total entropy can never decrease, even briefly. Watch for a stroke that requires heat to flow spontaneously from cold to hot.</p></div>
 <div class="choices"><label>Load example <select id="preset"></select></label><label>Ideal gas <select id="gasType"><option value="mono">Monatomic · γ = 5/3</option><option value="di">Diatomic · γ = 7/5</option></select></label></div></div>
+<div class="bar study"><div class="switch"><button id="free" aria-pressed="true">Explore</button><button id="predict" aria-pressed="false">Predict first</button></div>
+<span id="studyHint">Change a cycle and see the results immediately.</span><button id="challenge">New challenge</button></div>
 <section class="controls">
 <div class="bar modes"><div class="switch" id="modes"><button data-mode="engine">Heat engine</button><button data-mode="fridge">Refrigerator</button><button data-mode="pump">Heat pump</button></div>
 <div><button id="demo">Try a working heat engine</button> <button id="reset">Reset</button></div></div>
@@ -41,7 +43,9 @@
 
 <div id="palette"></div>
 </section>
+<section id="feedback" role="status" hidden></section>
 <div class="grid">
+<section id="question" hidden></section>
 <section id="motion" hidden></section>
 <section class="plot"><div class="bar"><div class="switch" id="views"><button id="pv" aria-pressed="true">P–V diagram</button><button id="ts" aria-pressed="false">T–S diagram</button></div><b id="status"></b></div>
 <div id="chart" aria-live="polite"></div>
@@ -49,6 +53,22 @@
 <div id="metrics"></div><div id="verdict" role="status"></div>
 </section>
 </div>
+<section id="explore" hidden>
+<div class="bar"><h2>Explore a parameter</h2><div class="axes">
+<label>Horizontal axis <select id="independent">
+<option value="tau">τ · gas temperature ratio</option><option value="shape">Cycle ratio</option>
+<option value="cold">Cold reservoir (K)</option><option value="hot">Hot reservoir (K)</option>
+<option value="performance">Efficiency</option></select></label>
+<label>Vertical axis <select id="dependent">
+<option value="performance">Efficiency</option><option value="entropy">ΔS universe (J/K)</option><option value="gap">Available ΔT (K)</option>
+<option value="work">Work (J)</option><option value="normalized">Entropy per heat (mJ/K per J)</option></select></label></div></div>
+<p id="conditions"></p>
+<div class="scanLayout"><div><div id="scanChart"></div>
+<div id="scanKey" class="scanKey"></div></div>
+<div class="readout"><h3>Inspect a point</h3><div id="sampleValues"></div>
+<input type="range" id="sample" aria-label="Sample along curve" min="0" step="1">
+<button id="applyPoint">Use this point</button></div></div>
+</section>
 <section id="compare" hidden></section>
 <section id="data"></section>
 <details><summary>How the model works</summary>
@@ -80,5 +100,5 @@
 </div>
 <p>Playback gives each stroke equal time. For stroke fraction f, V = V₁(V₂/V₁)<sup>f</sup> and p = p₁(p₂/p₁)<sup>f</sup>. Apply the same energy and entropy equations up to that state. The drawings illustrate thermal contacts with a closed gas sample. They do not model combustion, valves or refrigerant phase changes.</p></details>
 </main>
-<script src="physics.js"></script><script src="motion.js"></script><script src="views.js"></script><script src="app.js"></script>
+<script src="physics.js"></script><script src="motion.js"></script><script src="views.js"></script><script src="explore.js"></script><script src="predict.js"></script><script src="app.js"></script>
 </html>

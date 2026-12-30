@@ -100,7 +100,8 @@ function selectSlot(i){
  active=i
  document.querySelectorAll('.slot').forEach((el,j)=>el.classList.toggle('active',i===j))
 }
-function render(){
+function render(reveal=false){
+ concealed=predicting&&!reveal
  stopMotion()
  $('three').setAttribute('aria-pressed',order.length===3)
  $('four').setAttribute('aria-pressed',order.length===4)
@@ -132,6 +133,13 @@ function render(){
  const incomplete=order.includes('-')
  const z=incomplete?{error:'Choose a process for every stroke to draw the cycle.'}:solve(order,flip,settings)
  controls(z)
+ $('question').hidden=true
+ $('feedback').hidden=true
+ $('explore').hidden=true
+ $('demo').hidden=predicting
+ if(concealed){
+   for(const id of ['window','compare','data'])$(id).hidden=true
+ }else explore(z)
  $('verdict').hidden=!!z.error
  $('motion').hidden=true
  if(z.error&&backwards()&&!incomplete){
@@ -139,7 +147,7 @@ function render(){
  }
  $('flip').disabled=!!z.error
  $('status').textContent=z.error?(incomplete?'Incomplete':'Check order'):z.reverse?'↺ Counterclockwise':'↻ Clockwise'
- $('data').hidden=!!z.error
+ $('data').hidden=!!z.error||concealed
  $('metrics').replaceChildren()
  if(z.error){
    currentPlot=null
@@ -155,6 +163,13 @@ function render(){
  }
  currentPlot=z
  $('chart').innerHTML=plot(z)
+ if(concealed){
+   $('verdict').hidden=true
+   $('motion').replaceChildren()
+   ask(z)
+   return
+ }
+ if(reveal)review(z)
  mountMotion(z)
  const format=z.reverse?x=>x.toFixed(3):pct
  const metric=z.mode==='pump'?'Heating COP':z.reverse?'Cooling COP':'Efficiency'
@@ -197,7 +212,7 @@ function plot({states,strokes,Tmax,Tmin,reverse,cold,hot}){
  const tags=[]
  svg+=txt(155,20,'Cold · '+cold+' K','fill="#12649d" font-weight="600"')+
    txt(360,20,'Hot · '+hot+' K','fill="#b84112" font-weight="600"')+
-   txt(552,20,strokes.some(s=>s.bad)?'✕  Uphill heat':'','fill="#b51d44"')
+   txt(552,20,!concealed&&strokes.some(s=>s.bad)?'✕  Uphill heat':'','fill="#b51d44"')
  for(const [T,color,tag] of [[cold,'#12649d','Tc'],[hot,'#b84112','Th']]){
    const left=Math.max(v.min,R*T/p.max),right=Math.min(v.max,R*T/p.min)
    const curve=tsView?sample(t=>[84+562*t,Y(T)]):sample(t=>{const x=left*(right/left)**t;return [X(x),Y(R*T/x)]})
@@ -227,7 +242,7 @@ function plot({states,strokes,Tmax,Tmin,reverse,cold,hot}){
  }
  strokes.forEach(({s,e,bad},i)=>{
    const at=t=>coords(strokes[i],t)
-   if(bad){
+   if(bad&&!concealed){
      const segment=sample(t=>at(bad[0]+(bad[1]-bad[0])*t))
      svg+=path('M'+segment.join('L'),'stroke="#b51d44" stroke-width="12" opacity=".22" fill="none"')
      svg+=path('M'+segment.join('L'),'stroke="#b51d44" stroke-width="5" stroke-dasharray="4 5" fill="none"')

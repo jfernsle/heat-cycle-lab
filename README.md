@@ -52,9 +52,23 @@ For reversed Brayton, set a = (pmax/pmin)^((γ−1)/γ). The cold contact runs f
 
 ## Classroom views
 
-Open **calpoly.html** for the optional Cal Poly color preview, or use the header button to change appearance without resetting the experiment. Both entry points use the same offline simulation. The preview uses Poly Green and Mustang Gold from the [Cal Poly color guidelines](https://ucm.calpoly.edu/color-guidelines). It is an independent classroom design.
+The Cal Poly theme is the default. Use **Original theme** in the header to switch without resetting the experiment. Both entry points use the same offline simulation. The default uses Poly Green and Mustang Gold from the [Cal Poly color guidelines](https://ucm.calpoly.edu/color-guidelines). It is an independent classroom design.
 
 - Compare monatomic and diatomic ideal gases. The effective molar heat capacities are constant with three or five active quadratic degrees of freedom. Changing gas recomputes adiabats, so holding the shape slider position need not hold the pressure or volume ratio fixed. The working Brayton demos use slightly different slider positions for the two gases.
 - In refrigerator or heat pump mode, drag the two markers on the contact temperature bands. Blue marks absorption, orange rejection. The green interval can contain both ordered reservoirs. Pink means the limiting temperatures are reversed. An isothermal contact is shown as a narrow tick. Try lowering the pressure ratio until no pair works. The 5 K slider grid is coarser than the continuous theoretical criterion.
 - Switch to T–S during playback. Entropy is relative to the initial gas state. A rightward stroke absorbs heat. A leftward stroke rejects heat. The cumulative entropy graph tracks the gas plus both reservoirs. Ask students why one trace can move left while the other cannot fall during an allowed process.
 - Turn off **Show device illustration** to hide the reservoir pictograms. These give examples of applications and do not add chemical reactions or phase changes to the closed gas model.
+
+## Predict first
+
+Choose **Predict first** to set up a cycle yourself, or **New challenge** to draw one of ten setups with the selected gas. Use the state temperatures and either diagram to decide whether every contact is allowed. If predicting a violation, try identifying its first stroke. **Check prediction** displays feedback and unlocks playback, comparisons, numerical results and the parameter plot. Changing the setup asks a fresh question. Written explanations are for reflection, are not graded and are not sent anywhere.
+
+For a classroom demonstration, reset to Cycle 4, choose **Predict first**, lower the hot bath to 500 K and ask for a show of hands. After revealing, pause near the end of stroke 2 → 3 and examine the signs of the three entropy changes.
+
+## Entropy and parameter plots
+
+The dashed gas curve shows entropy relative to the starting state. The dotted reservoir curve sums both external baths. The universe curve is their sum, highlighted in crimson wherever it decreases. The vertical scale is shared. Clear **Show all three** to magnify the universe curve alone.
+
+In **Explore a parameter**, choose the two axes. Inspect samples by clicking the plot or using its slider. Only **Use this point** changes the cycle. Temperature-ratio and performance sweeps vary the gas maximum at fixed minimum and log-space shape. Shape sweeps hold the gas extrema fixed. Reservoir sweeps hold the path fixed and unlink the baths. Each point uses the same thermodynamic tests as the main animation. Curves and shading interpolate between discrete samples, so read boundaries as approximate.
+
+Try a working refrigerator with pressure ratio on the horizontal axis and available ΔT on the vertical axis. Moving from large to small pressure ratios, find where the chosen reservoirs cease to work. Continue until no distinct pair can work. The amber interval corresponds to a theoretically possible alternative bath pair, even if the 5 K control grid cannot accommodate it.

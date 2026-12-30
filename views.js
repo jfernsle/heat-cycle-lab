@@ -2,14 +2,14 @@ const $=id=>document.getElementById(id)
 // Switch views without rebuilding the running cycle or clearing a comparison.
 let tsView=false,currentPlot=null,lastPoint=null,showScene=true
 function applyTheme(){
- const poly=location.hash==='#calpoly'
+ const poly=location.hash!=='#original'
  document.body.classList.toggle('poly',poly)
- $('theme').textContent=poly?'Original theme':'Cal Poly preview'
+ $('theme').textContent=poly?'Original theme':'Cal Poly theme'
  $('mast').textContent=poly?'CAL POLY  /  SAN LUIS OBISPO':'THERMODYNAMICS'
 }
 applyTheme()
 window.addEventListener('hashchange',applyTheme)
-$('theme').onclick=()=>{location.hash=location.hash==='#calpoly'?'original':'calpoly'}
+$('theme').onclick=()=>{location.hash=location.hash!=='#original'?'original':'calpoly'}
 function view(ts){
  tsView=ts
  $('pv').setAttribute('aria-pressed',!ts)
@@ -39,7 +39,7 @@ function release(){
 window.addEventListener('pointerup',release)
 window.addEventListener('pointercancel',release)
 function bandView(z){
- $('window').hidden=!z.reverse||!!z.error
+ $('window').hidden=concealed||!z.reverse||!!z.error
  if($('window').hidden)return
  const {cold,hot,Tmin,Tmax,absorb,reject,gap,strokes}=z
  const margin=5*Math.ceil((Tmax-Tmin)/40)
