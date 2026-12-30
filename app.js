@@ -1,6 +1,5 @@
-const $=id=>document.getElementById(id)
 let order='APV',active=0,flip=false
-const defaults={low:300,high:600,hot:600,cold:300,mode:'engine',shape:null}
+const defaults={gas:'mono',low:300,high:600,hot:600,cold:300,mode:'engine',shape:null}
 let settings={...defaults}
 const backwards=()=>settings.mode!=='engine'
 const slot=i=>backwards()?order.length-1-i:i
@@ -34,10 +33,16 @@ const demos={
 }
 $('demo').onclick=()=>{
  $('link').checked=false
- settings={mode:settings.mode,...demos[settings.mode]}
+ settings={gas:settings.gas,mode:settings.mode,...demos[settings.mode]}
+ if(settings.gas==='di'&&settings.mode!=='engine')settings.shape=.99
  order='APAP';flip=false;active=0;render()
 }
+$('gasType').onchange=e=>configure({gas:e.target.value})
 function controls(z){
+ $('gasType').value=settings.gas
+ document.querySelector('#palette [data-kind=A]').title='β = '+gases[settings.gas].fraction
+ bandView(z)
+ $('tsHelp').hidden=!!z.error||!tsView
  $('demo').textContent='Try a working '+deviceNames[settings.mode]
  $('compare').hidden=!!z.error
  for(const el of $('modes').children)el.setAttribute('aria-pressed',settings.mode===el.dataset.mode)
@@ -53,8 +58,12 @@ function controls(z){
  $('ratios').textContent=r?'rᵥ = '+r.V.toFixed(3)+'   ·   rₚ = '+r.p.toFixed(3)+(r.adjustable?'':'   ·   Ratios fixed by closure'):'Complete the loop to see ratios.'
 }
 const names=['','Ericsson','','','','','','Rectangle','Carnot','Stirling','Otto','Brayton']
-$('preset').innerHTML='<option value="" disabled>Custom cycle</option>'+examples.map((k,i)=>
- '<option value="'+k+'">'+(i<8?'Cycle '+(i+1)+(names[i]?' · ':''):'')+names[i]+'</option>').join('')
+function option(i){
+ return '<option value="'+examples[i]+'">'+(names[i]||'')+(names[i]&&i<8?' · ':'')+(i<8?'Cycle '+(i+1):'')+'</option>'
+}
+$('preset').innerHTML='<optgroup label="Classic cycles">'+[8,9,10,11,1].map(option).join('')+
+ '</optgroup><optgroup label="Other examples">'+[0,2,3,4,5,6,7].map(option).join('')+
+ '</optgroup><option value="" disabled>Custom cycle</option>'
 function glyph(k){
  const path={P:'M3 16H32',V:'M17 3V29',A:'M5 3Q9 25 31 28',T:'M4 6Q12 21 31 22',L:'M4 28L30 4'}
  return '<svg viewBox="0 0 35 32" aria-hidden="true"><path d="M2 2V30H34" stroke="#bac9d0" fill="none"/><path d="'+(path[k]||'')+'" stroke="currentColor" stroke-width="2.6" fill="none"/></svg>'
@@ -74,9 +83,9 @@ function drag(el,value){
 }
 for(const [k,[name,b,desc,color]] of Object.entries(types)){
  const el=document.createElement('button')
- el.className='tile';el.style.setProperty('--c',color)
+ el.dataset.kind=k;el.className='tile';el.style.setProperty('--c',color)
  el.innerHTML=glyph(k)+'<span>'+name+'<small>'+desc+'</small></span>'
- el.title='β = '+(k==='A'?'5/3':k==='V'?'∞':b)
+ el.title='β = '+(k==='A'?gases[settings.gas].fraction:k==='V'?'∞':b)
  el.onclick=()=>place(k,slot(active))
  drag(el,k);$('palette').append(el)
 }
@@ -133,6 +142,7 @@ function render(){
  $('data').hidden=!!z.error
  $('metrics').replaceChildren()
  if(z.error){
+   currentPlot=null
    $('chart').innerHTML='<p>'+z.error+'</p>'
    if(!incomplete){
      const rev=[...order].reverse().join('')
@@ -143,6 +153,7 @@ function render(){
    }
    return
  }
+ currentPlot=z
  $('chart').innerHTML=plot(z)
  mountMotion(z)
  const format=z.reverse?x=>x.toFixed(3):pct
@@ -154,11 +165,13 @@ function render(){
  $('verdict').textContent=z.feasible?(Math.abs(z.entropy)<1e-8?'Reversible limit.':'Allowed with these reservoirs. Every contact permits the required heat flow.'):
    'Impossible with these contacts. '+(z.entropy>=-1e-8?'The cycle passes the overall entropy test, but stroke ':'The cycle violates the overall entropy test. Stroke ') +
    label(failed)+(problem.Q>0?' requires heat from a colder reservoir.':' requires heat to enter a hotter reservoir.')
- $('data').innerHTML='<h2>Stroke analysis</h2><p>Values of p, V and T refer to the start of each stroke. Positive Q means heat enters the gas. Positive W is work by the gas.</p><table><thead><tr>'+['Stroke','β','p (kPa)','V (L)','T (K)','Q (J)','W (J)','Bath','ΔS gas (J/K)','ΔS bath (J/K)'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+z.strokes.map(({s,k,Q,W,bath,dSgas,dSbath},i)=>'<tr><td style="color:'+types[k][3]+'"><b>'+label(i)+' &nbsp; '+types[k][0]+'</b></td>'+[k==='A'?'5/3':k==='V'?'∞':types[k][1],s.p.toFixed(2),s.V.toFixed(2),s.T.toFixed(1),Q.toFixed(1),W.toFixed(1),bath||'—',dSgas.toFixed(3),dSbath.toFixed(3)].map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ $('data').innerHTML='<h2>Stroke analysis</h2><p>Values of p, V and T refer to the start of each stroke. Positive Q means heat enters the gas. Positive W is work by the gas.</p><table><thead><tr>'+['Stroke','β','p (kPa)','V (L)','T (K)','Q (J)','W (J)','Bath','ΔS gas (J/K)','ΔS bath (J/K)'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+z.strokes.map(({s,k,Q,W,bath,dSgas,dSbath},i)=>'<tr><td style="color:'+types[k][3]+'"><b>'+label(i)+' &nbsp; '+types[k][0]+'</b></td>'+[k==='A'?gases[settings.gas].fraction:k==='V'?'∞':types[k][1],s.p.toFixed(2),s.V.toFixed(2),s.T.toFixed(1),Q.toFixed(1),W.toFixed(1),bath||'—',dSgas.toFixed(3),dSbath.toFixed(3)].map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 }
 function plot({states,strokes,Tmax,Tmin,reverse,cold,hot}){
+ const horizontal=tsView?'S':'V',vertical=tsView?'T':'p'
  const axis=key=>{
    const a=states.map(s=>s[key])
+   if(key==='T')a.push(cold,hot)
    if(key==='p'){
      const volumes=states.map(s=>s.V)
      if(cold<Tmin)a.push(R*cold/Math.min(...volumes))
@@ -167,19 +180,19 @@ function plot({states,strokes,Tmax,Tmin,reverse,cold,hot}){
    const lo=Math.min(...a),hi=Math.max(...a)
    const raw=(hi-lo)/5,base=10**Math.floor(Math.log10(raw))
    const step=base*[1,2,2.5,5,10].find(x=>x>=raw/base)
-   const min=Math.max(lo*.4,lo-(hi-lo)*.12),max=hi+(hi-lo)*.12
+   const min=key==="S"?lo-(hi-lo)*.12:Math.max(lo*.4,lo-(hi-lo)*.12),max=hi+(hi-lo)*.12
    const ticks=[]
    for(let x=Math.ceil(min/step)*step;x<=max;x+=step)ticks.push(+x.toFixed(3))
    return {min,max,ticks}
  }
- const v=axis('V'),p=axis('p')
+ const v=axis(horizontal),p=axis(vertical)
  const X=x=>84+562*(x-v.min)/(v.max-v.min),Y=y=>378-336*(y-p.min)/(p.max-p.min)
- let svg='<svg viewBox="0 0 680 460" role="img" aria-label="'+(reverse?'Counterclockwise':'Clockwise')+' pressure versus volume cycle. State values follow in the table." fill="#435f72" text-anchor="middle"><defs><clipPath id="bounds"><rect x="84" y="42" width="562" height="336"/></clipPath></defs>'
+ let svg='<svg viewBox="0 0 680 460" role="img" aria-label="'+(reverse?'Counterclockwise':'Clockwise')+(tsView?' temperature versus entropy':' pressure versus volume')+' cycle. State values follow in the table." fill="#435f72" text-anchor="middle"><defs><clipPath id="bounds"><rect x="84" y="42" width="562" height="336"/></clipPath></defs>'
  const txt=(x,y,t,attr='')=>'<text x="'+x+'" y="'+y+'" '+attr+'>'+t+'</text>'
  const path=(d,attr)=>'<path d="'+d+'" '+attr+'/>'
  for(const x of v.ticks)svg+=path('M'+X(x)+' 42v336','stroke="#e2e9ed"')+txt(X(x),402,x)
  for(const y of p.ticks)svg+=path('M84 '+Y(y)+'h562','stroke="#e2e9ed"')+txt(72,Y(y)+5,y,'text-anchor="end"')
- svg+=path('M84 42v336h562','stroke="#7d919d" fill="none"')+txt(365,434,'Volume (L)')+txt(0,0,'Pressure (kPa)','transform="translate(20 210) rotate(-90)"')
+ svg+=path('M84 42v336h562','stroke="#7d919d" fill="none"')+txt(365,434,tsView?'Gas entropy relative to state 1 (J/K)':'Volume (L)')+txt(0,0,tsView?'Temperature (K)':'Pressure (kPa)','transform="translate(20 210) rotate(-90)"')
  const sample=f=>Array.from({length:101},(_,j)=>f(j/100))
  const tags=[]
  svg+=txt(155,20,'Cold · '+cold+' K','fill="#12649d" font-weight="600"')+
@@ -187,7 +200,7 @@ function plot({states,strokes,Tmax,Tmin,reverse,cold,hot}){
    txt(552,20,strokes.some(s=>s.bad)?'✕  Uphill heat':'','fill="#b51d44"')
  for(const [T,color,tag] of [[cold,'#12649d','Tc'],[hot,'#b84112','Th']]){
    const left=Math.max(v.min,R*T/p.max),right=Math.min(v.max,R*T/p.min)
-   const curve=sample(t=>{const x=left*(right/left)**t;return [X(x),Y(R*T/x)]})
+   const curve=tsView?sample(t=>[84+562*t,Y(T)]):sample(t=>{const x=left*(right/left)**t;return [X(x),Y(R*T/x)]})
    svg+=path('M'+curve.join('L'),'fill="none" clip-path="url(#bounds)" stroke="'+color+'" stroke-dasharray="7 5" stroke-width="2.6"')
    let best=-1,point
    for(const [x,y] of curve){
@@ -197,7 +210,11 @@ function plot({states,strokes,Tmax,Tmin,reverse,cold,hot}){
    }
    tags.push(point)
  }
- const curves=strokes.map(({s,e})=>sample(t=>[X(s.V*(e.V/s.V)**t),Y(s.p*(e.p/s.p)**t)]))
+ const coords=(u,t)=>{
+   const q=partial(u,t)
+   return [X(q[horizontal]),Y(q[vertical])]
+ }
+ const curves=strokes.map(u=>sample(t=>coords(u,t)))
  svg+=path('M'+curves.flat().join('L')+'Z','fill="#278b9a" fill-opacity=".11"')
  curves.forEach((c,i)=>{
    const k=strokes[i].k,color=types[k][3]
@@ -209,7 +226,7 @@ function plot({states,strokes,Tmax,Tmin,reverse,cold,hot}){
    svg+='<rect x="'+(x-14)+'" y="'+(y-11)+'" width="28" height="22" rx="6" fill="'+color+'"/>'+txt(x,y+5,tag,'fill="white" font-weight="bold" font-size="14"')
  }
  strokes.forEach(({s,e,bad},i)=>{
-   const at=t=>[X(s.V*(e.V/s.V)**t),Y(s.p*(e.p/s.p)**t)]
+   const at=t=>coords(strokes[i],t)
    if(bad){
      const segment=sample(t=>at(bad[0]+(bad[1]-bad[0])*t))
      svg+=path('M'+segment.join('L'),'stroke="#b51d44" stroke-width="12" opacity=".22" fill="none"')
@@ -218,11 +235,14 @@ function plot({states,strokes,Tmax,Tmin,reverse,cold,hot}){
      svg+=txt(x,y-10,'✕','fill="#b51d44" stroke="white" stroke-width="3" paint-order="stroke" font-weight="bold"')
    }
  })
- states.forEach(({V,p},i)=>{
+ states.forEach((state,i)=>{
+   const V=state[horizontal],p=state[vertical]
    svg+='<circle cx="'+X(V)+'" cy="'+Y(p)+'" r="14" fill="#142e42" stroke="white" stroke-width="2"/>'+txt(X(V),Y(p)+5,i+1,'fill="white" font-size="15" font-weight="bold"')
  })
  svg+='<circle id="cursor" r="8" fill="#ffda60" stroke="#182e43" stroke-width="2" visibility="hidden"/>'
- plot.locate=(V,P)=>{
+ plot.locate=q=>{
+   lastPoint=q
+   const V=q[horizontal],P=q[vertical]
    const el=$('cursor')
    el.setAttribute('cx',X(V));el.setAttribute('cy',Y(P));el.setAttribute('visibility','visible')
  }

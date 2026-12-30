@@ -9,8 +9,12 @@ const types = {
 const examples=['ATV','PTPT','PVA','APV','TPV','PVT','PLV','PVPV','TATA','TVTV','AVAV','APAP']
 const R=8.314462618
 const cross=(a,b)=>a[0]*b[1]-a[1]*b[0]
-function direction(k){
- const b=types[k][1], h=Math.hypot(1,b)
+const gases={
+ mono:{name:'Monatomic',gamma:5/3,fraction:'5/3',cv:1.5*R},
+ di:{name:'Diatomic',gamma:7/5,fraction:'7/5',cv:2.5*R}
+}
+function direction(k,gamma){
+ const b=k==='A'?gamma:types[k][1], h=Math.hypot(1,b)
  return k==='V'?[0,1]:[1/h,-b/h]
 }
 function intersects(a,b,c,d){
@@ -19,17 +23,18 @@ function intersects(a,b,c,d){
 }
 const extent=values=>Math.max(...values)-Math.min(...values)
 const cache=new Map()
-function family(key){
- if(cache.has(key))return cache.get(key)
- const result=buildFamily(key)
- cache.set(key,result)
+function family(key,gamma){
+ const id=key+gamma
+ if(cache.has(id))return cache.get(id)
+ const result=buildFamily(key,gamma)
+ cache.set(id,result)
  return result
 }
-function buildFamily(key){
+function buildFamily(key,gamma){
  const n=key.length
  const choices=[]
 
- const u=[...key].map(direction)
+ const u=[...key].map(k=>direction(k,gamma))
 
  // Fix first two signed lengths, then solve the 2x2 closure equations.
  // For four strokes, sample the free length ratio to prefer legible corners.
@@ -59,7 +64,7 @@ function buildFamily(key){
  if(!choices.length)return null
  let best=choices.reduce((a,b)=>a.score>=b.score?a:b)
  // Keep the expansion/compression branch fixed as the aspect ratio changes.
- if(key==="TATA")best=choices.reduce((a,b)=>Math.abs(b.axes[0]-2.25)<Math.abs(a.axes[0]-2.25)?b:a)
+ if(key==="TATA")best=choices.reduce((a,b)=>Math.abs(b.axes[0]-(1/(gamma-1)+.75))<Math.abs(a.axes[0]-(1/(gamma-1)+.75))?b:a)
  const valid=choices.filter(c=>c.signs===best.signs && c.score>=best.score*(key==="APAP"?.001:.035) &&
    Math.max(...c.axes)<=Math.max(4,...best.axes))
  const ranges=[0,1].map(i=>extent(valid.map(c=>c.axes[i])))
@@ -75,7 +80,9 @@ function solve(order,flip=false,options={}){
  // Canonical rotation keeps the same shape when the starting point changes.
  const rotations=Array.from(order,(_,i)=>order.slice(i)+order.slice(0,i))
  const key=examples.includes(order)?order:examples.find(k=>rotations.includes(k))||rotations.slice().sort()[0]
- const f=family(key)
+ const gas=gases[options.gas??'mono']
+ const {gamma,cv}=gas
+ const f=family(key,gamma)
  if(!f)return {error:'This order cannot form a simple clockwise engine with distinct strokes. Try reversing the order or changing a process.'}
  const {best,sorted,axis,adjustable}=f
  const {low=300,high=600,shape,mode='engine',cold=low,hot=high}=options
@@ -95,13 +102,13 @@ function solve(order,flip=false,options={}){
  })
  if(reverse)states.splice(1,n-1,...states.slice(1).reverse())
  const strokes=states.map((s,i)=>{
-   const e=states[(i+1)%n],k=order[reverse?n-1-i:i],b=types[k][1]
+   const e=states[(i+1)%n],k=order[reverse?n-1-i:i],b=k==='A'?gamma:types[k][1]
    const W=k==='V'?0:k==='T'?R*s.T*Math.log(e.V/s.V):R*(e.T-s.T)/(1-b)
-   const Q=k==='A'?0:W+1.5*R*(e.T-s.T)
+   const Q=k==='A'?0:W+cv*(e.T-s.T)
    // Each nonadiabatic stroke exchanges heat with one fixed bath.
    const bath=k==='A'?null:((Q>0)!==reverse?'hot':'cold')
    const Tb=bath==='hot'?hot:bath==='cold'?cold:null
-   const dSgas=k==='A'?0:R*(1.5*Math.log(e.T/s.T)+Math.log(e.V/s.V))
+   const dSgas=k==='A'?0:cv*Math.log(e.T/s.T)+R*Math.log(e.V/s.V)
    const dSbath=Tb?-Q/Tb:0
    const violates=T=>Tb!==null && (Q>0?T>Tb+1e-7:T<Tb-1e-7)
    // Temperature varies monotonically in log coordinates.
@@ -119,7 +126,15 @@ function solve(order,flip=false,options={}){
  const carnot=reverse?(mode==='pump'?hot:cold)/(hot-cold):1-cold/hot
  const ratio={adjustable,axis,shape:index/Math.max(1,sorted.length-1),
    V:Math.exp(scale*extent(xs)),p:Math.exp(scale*extent(ys))}
- return {states,strokes,W,Qin,Qout,eta:W/Qin,Tmax,Tmin:low,cold,hot,carnot,performance,
+ let S=0
+ for(const u of strokes){
+   u.s.S=S
+   S+=u.dSgas
+ }
+ const bounds=sign=>strokes.filter(u=>sign*u.Q>0).flatMap(u=>[u.s.T,u.e.T])
+ const absorb=Math.max(...bounds(1)),reject=Math.min(...bounds(-1))
+ const gap=reject-absorb
+ return {gas,absorb,reject,gap,states,strokes,W,Qin,Qout,eta:W/Qin,Tmax,Tmin:low,cold,hot,carnot,performance,
    entropy,feasible,ratio,reverse,mode}
 }
 if(typeof module!=='undefined')module.exports={solve,types,examples}
@@ -132,6 +147,6 @@ function partial(stroke,t){
  const p=R*T/V
  const heat=k==='T'?Q*t:k==='A'?0:Q*(T-s.T)/(e.T-s.T)
  const entropy=t*stroke.dSgas-(Tb?heat/Tb:0)
- return {V,T,p,heat,entropy}
+ return {V,T,p,heat,entropy,S:s.S+t*stroke.dSgas}
 }
 if(typeof module!=='undefined')module.exports.partial=partial

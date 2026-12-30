@@ -4,10 +4,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Heat Cycle Lab · Ideal gas engines</title>
 <link rel="stylesheet" href="style.css">
-<header><div class="wrap bar"><strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#087e72"/><path d="M8 8Q14 17 28 17V28Q14 27 8 18Z" fill="none" stroke="white" stroke-width="2"/></svg> Heat Cycle Lab</strong><span>THERMODYNAMICS</span></div></header>
+<link rel="stylesheet" href="poly.css">
+<header><div class="wrap bar"><strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#087e72"/><path d="M8 8Q14 17 28 17V28Q14 27 8 18Z" fill="none" stroke="white" stroke-width="2"/></svg> Heat Cycle Lab</strong><span id="mast">THERMODYNAMICS</span><button id="theme">Cal Poly preview</button></div></header>
 <main class="wrap">
-<div class="bar intro"><div><h1>Explore a gas cycle</h1>Build a loop, then test it against two thermal reservoirs.</div>
-<label>Load example <select id="preset"></select></label></div>
+<div class="bar intro"><div><h1>Which gas cycles can work?</h1>
+<p>Build a heat engine, refrigerator or heat pump. Compare efficiency or COP, then test whether the second law allows every stroke.</p>
+<p>The gas returns to its initial state, so its <b>net entropy change is zero</b>. The gas and reservoirs together usually gain entropy. Their total entropy can never decrease, even briefly. Watch for a stroke that requires heat to flow spontaneously from cold to hot.</p></div>
+<div class="choices"><label>Load example <select id="preset"></select></label><label>Ideal gas <select id="gasType"><option value="mono">Monatomic · γ = 5/3</option><option value="di">Diatomic · γ = 7/5</option></select></label></div></div>
 <section class="controls">
 <div class="bar modes"><div class="switch" id="modes"><button data-mode="engine">Heat engine</button><button data-mode="fridge">Refrigerator</button><button data-mode="pump">Heat pump</button></div>
 <div><button id="demo">Try a working heat engine</button> <button id="reset">Reset</button></div></div>
@@ -19,6 +22,17 @@
 <label>Hot reservoir <output id="hotOut"></output><input type="range" id="hot" min="105" max="1200" step="5"></label>
 </div>
 <div class="bar links"><span id="ratios"></span><label><input type="checkbox" id="link" checked> Match reservoirs to gas extrema</label></div>
+<div id="window" hidden>
+<div class="bar"><h3>Can any pair of reservoirs work?</h3><output id="gap"></output></div>
+<div id="bands">
+<svg id="scale" preserveAspectRatio="none" viewBox="0 0 960 105" aria-label="Gas contact temperatures and range for both reservoirs"></svg>
+<span id="coldLabel"></span><span id="hotLabel"></span>
+<input type="range" id="coldPin" aria-label="Move cold reservoir" step="5">
+<input type="range" id="hotPin" aria-label="Move hot reservoir" step="5">
+</div>
+<div class="bar" id="bandLegend"><span id="absorb"></span><span id="space"></span><span id="reject"></span></div>
+<p id="why"></p>
+</div>
 </section>
 <section class="builder"><div class="bar"><h2>Stroke sequence</h2><small id="direction"></small><div class="switch"><button id="three">3 strokes</button><button id="four">4 strokes</button></div><div class="bar actions"><button id="flip">⇄ &nbsp;Other solution</button><button id="clear">Clear all</button></div></div>
 <p>Drag a process to a slot, or select a slot and tap a process. Drag the dotted handles to swap strokes.</p>
@@ -29,20 +43,42 @@
 </section>
 <div class="grid">
 <section id="motion" hidden></section>
-<section class="plot"><div class="bar"><h2>Pressure–volume diagram</h2><b id="status"></b></div>
+<section class="plot"><div class="bar"><div class="switch" id="views"><button id="pv" aria-pressed="true">P–V diagram</button><button id="ts" aria-pressed="false">T–S diagram</button></div><b id="status"></b></div>
 <div id="chart" aria-live="polite"></div>
+<p id="tsHelp" hidden>Moving right means heat enters the gas. A vertical stroke is adiabatic. The signed area ∮ T dS equals net heat and thus net work by the gas. This horizontal axis tracks the gas alone.</p>
 <div id="metrics"></div><div id="verdict" role="status"></div>
 </section>
 </div>
 <section id="compare" hidden></section>
 <section id="data"></section>
 <details><summary>How the model works</summary>
-<p>One mole of monatomic ideal gas follows internally reversible strokes with γ = 5/3. Each curve obeys pV<sup>β</sup> = constant, with constant volume treated separately. The linear stroke follows p ∝ V. No heat is regenerated.</p>
-<p>Process order alone does not fix the states. The solver closes straight segments in log V and log p, choosing a simple clockwise loop. Four strokes usually allow a family of shapes. The plot shows one example on linear axes. “Other solution” reverses each stroke’s expansion or compression (heating or cooling at fixed volume) while keeping the same order and clockwise orientation.</p>
-<p>Minimum volume is 10 L. The gas extrema fix both ratios for three strokes. For four strokes the ratio slider samples closed shapes on one branch. The secondary ratio follows from closure. Blue and orange dashed curves mark the cold and hot reservoirs. Crimson dashes mark uphill heat transfer.</p>
-<p>In engine mode heat enters from the hot reservoir and leaves to the cold one. Refrigerator and heat pump modes reverse the path and contacts, with COP based on heat absorbed and heat delivered respectively. No auxiliary devices assist a transfer. Equal temperatures model the reversible limit. Adiabatic strokes have no contact.</p>
-<p>At every contact, dS for the universe equals δQ(1/Tgas − 1/Tbath). The cycle total equals the sum of −Q/Tbath because the gas returns to its initial state. A negative total or a locally negative contribution rules out the proposed operation. Values for an impossible loop describe the requested trajectory only.</p>
-<p>Heat Q is positive into the gas. Work W is positive out of the gas. Efficiency is net work divided by total positive heat input. Displayed values are rounded.</p></details>
+<p>One mole of ideal gas follows internally reversible strokes. The surroundings may exchange heat irreversibly with the gas. No regenerator, leaks, friction or auxiliary device assists heat transfer. Q is positive into the gas and W is positive out. Use kelvin, litres, kPa and joules (1 kPa L = 1 J).</p>
+<div class="formulae">
+<div><h3>Gas and state variables</h3>
+<p>pV = nRT &nbsp; · &nbsp; R = 8.31446 J mol⁻¹ K⁻¹<br>C<sub>p</sub> = C<sub>V</sub> + R &nbsp; · &nbsp; γ = C<sub>p</sub>/C<sub>V</sub></p>
+<p>Monatomic gas has C<sub>V</sub> = 3R/2 and γ = 5/3. Diatomic gas has C<sub>V</sub> = 5R/2 and γ = 7/5. The latter assumes active rotations and negligible vibration. Molar heat capacities are constant.</p>
+<p>τ = T<sub>min</sub>/T<sub>max</sub> &nbsp; · &nbsp; r<sub>V</sub> = V<sub>max</sub>/V<sub>min</sub> &nbsp; · &nbsp; r<sub>p</sub> = p<sub>max</sub>/p<sub>min</sub></p></div>
+<div><h3>Closing the cycle</h3>
+<p>pV<sup>β</sup> = constant &nbsp; · &nbsp; TV<sup>β−1</sup> = constant</p>
+<p>P holds pressure fixed (β = 0), T holds temperature fixed (β = 1), A is adiabatic (β = γ), L has p ∝ V (β = −1), and V holds volume fixed.</p>
+<p>In log coordinates Δln p = −β Δln V. The solver closes the loop by requiring ΣΔln V = ΣΔln p = 0. It sets V<sub>min</sub> = 10 L and scales the shape to the gas extrema. Three strokes fix both ratios. Four can allow a family of sampled shapes. Other solution reflects the loop in log space.</p></div>
+<div><h3>Energy per stroke</h3>
+<p>ΔU = nC<sub>V</sub>(T₂ − T₁) &nbsp; · &nbsp; Q = ΔU + W<br>W = ∫ p dV = (p₂V₂ − p₁V₁)/(1 − β) for finite β ≠ 1.</p>
+<p>Isothermal &nbsp; W = Q = nRT ln(V₂/V₁)<br>Isochoric &nbsp; W = 0<br>Adiabatic &nbsp; Q = 0</p>
+<p>Q<sub>in</sub> = Σ max(Q, 0) &nbsp; · &nbsp; Q<sub>out</sub> = Σ max(−Q, 0)<br>W<sub>net</sub> = ∮ p dV = Q<sub>in</sub> − Q<sub>out</sub> = ∮ T dS<sub>gas</sub></p></div>
+<div><h3>Entropy at each contact</h3>
+<p>ΔS<sub>gas</sub> = nC<sub>V</sub> ln(T₂/T₁) + nR ln(V₂/V₁)<br>ΔS<sub>bath</sub> = −Q/T<sub>bath</sub></p>
+<p>dS<sub>univ</sub> = δQ (1/T<sub>gas</sub> − 1/T<sub>bath</sub>) ≥ 0</p>
+<p>Every contact must pass this test. Crimson marks forbidden segments. Equality is the reversible limit. Over one cycle ΔS<sub>gas</sub> = 0, so ΔS<sub>univ</sub> = −Σ Q/T<sub>bath</sub> over contacts. Insulated strokes have no bath. A negative increment describes a proposed path that cannot run as shown.</p></div>
+<div><h3>Engine efficiency and coefficients of performance</h3>
+<p>Engine &nbsp; η = W<sub>net</sub>/Q<sub>in</sub> ≤ 1 − T<sub>c</sub>/T<sub>h</sub><br>Refrigerator &nbsp; COP = Q<sub>in</sub>/|W<sub>net</sub>| ≤ T<sub>c</sub>/(T<sub>h</sub> − T<sub>c</sub>)<br>Heat pump &nbsp; COP = Q<sub>out</sub>/|W<sub>net</sub>| ≤ T<sub>h</sub>/(T<sub>h</sub> − T<sub>c</sub>)</p>
+<p>The bounds on the right are Carnot limits. A refrigerator and heat pump on the same path have COP<sub>HP</sub> = COP<sub>R</sub> + 1. Compare ΔS<sub>univ</sub> per cycle, per joule of the heat in the performance formula, or per joule of |W<sub>net</sub>|.</p></div>
+<div><h3>Reservoir temperatures</h3>
+<p>Engines receive heat from the hot bath and reject it to the cold bath. Refrigerators and heat pumps reverse these contacts. Let A be the highest gas temperature during heat absorption and B the lowest during rejection.</p>
+<p>Engine &nbsp; T<sub>h</sub> ≥ A and T<sub>c</sub> ≤ B<br>Refrigerator or pump &nbsp; A ≤ T<sub>c</sub> &lt; T<sub>h</sub> ≤ B</p>
+<p>The available interval has width B − A. For reversed Brayton, a = r<sub>p</sub><sup>(γ−1)/γ</sup>, A = T<sub>max</sub>/a and B = aT<sub>min</sub>. A positive interval with nonzero heat requires √(T<sub>max</sub>/T<sub>min</sub>) &lt; a &lt; T<sub>max</sub>/T<sub>min</sub>.</p></div>
+</div>
+<p>Playback gives each stroke equal time. For stroke fraction f, V = V₁(V₂/V₁)<sup>f</sup> and p = p₁(p₂/p₁)<sup>f</sup>. Apply the same energy and entropy equations up to that state. The drawings illustrate thermal contacts with a closed gas sample. They do not model combustion, valves or refrigerant phase changes.</p></details>
 </main>
-<script src="physics.js"></script><script src="motion.js"></script><script src="app.js"></script>
+<script src="physics.js"></script><script src="motion.js"></script><script src="views.js"></script><script src="app.js"></script>
 </html>

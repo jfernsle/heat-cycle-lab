@@ -12,6 +12,7 @@ function mountMotion(z){
  const events=z.strokes.flatMap(({bad},i)=>bad?[i+bad[0]+Math.min(.012,(bad[1]-bad[0])/2)]:[])
  box.innerHTML=`
  <div class="bar"><h2>Follow the heat</h2><div><button id="rewind">Restart</button> <button id="play">▶ Play cycle</button></div></div>
+ <label class="sceneChoice"><input type="checkbox" id="scene" ${showScene?'checked':''}> Show device illustration</label>
  <div class="playback">
  <div>
  <svg viewBox="0 0 560 273" role="img" aria-label="Gas piston between fixed cold and hot reservoirs" text-anchor="middle" font-size="15">
@@ -19,6 +20,7 @@ function mountMotion(z){
  ${['cold','hot'].map((k,i)=>`<g id="${k}Bath" transform="translate(${i?456:4} 53)">
  <rect width="100" height="164" rx="14" fill="${i?'#ffebe0':'#deefff'}" stroke="${i?'#d75922':'#1972aa'}" stroke-width="3"/>
  <g fill="${i?'#a33b10':'#095b92'}" font-weight="600">
+ <g class="art">${reservoirArt(z.mode,i)}</g>
  <text x="50" y="66">${i?'Hot':'Cold'}</text><text x="50" y="94" font-size="20">${z[k]} K</text>
  <text x="50" y="138" font-size="13" id="${k}Contact"></text></g></g>`).join('')}
  <rect x="212" y="49" width="136" height="169" fill="#eef3f6"/>
@@ -40,6 +42,12 @@ function mountMotion(z){
  </div>
  </div>
 `
+ const scene=()=>{
+   showScene=$('scene').checked
+   box.classList.toggle('illustrated',showScene)
+ }
+ $('scene').onchange=scene
+ scene()
  const entropyAt=x=>{
    const i=Math.min(n-1,Math.floor(x))
    return prefix[i]+partial(z.strokes[i],x-i).entropy
@@ -68,7 +76,8 @@ function mountMotion(z){
  function show(x){
    position=x;$('progress').value=x
    const i=Math.min(n-1,Math.floor(x)),t=x-i,u=z.strokes[i]
-   const {V,T,p,heat}=partial(u,t)
+   const point=partial(u,t)
+   const {V,T,p,heat}=point
    const uphill=u.bad&&t>=u.bad[0]&&t<=u.bad[1]&&Math.abs(T-u.Tb)>1e-8
    const height=153*V/vmax
    for(const id of ['gas','texture']){
@@ -79,11 +88,11 @@ function mountMotion(z){
    $('gasLabel').textContent='Gas · '+fixed(T,2)+' K'
    $('phase').textContent=label(i)+' · '+types[u.k][0]
    $('instant').textContent=fixed(V,2)+' L   ·   '+fixed(p,1)+' kPa'
-   const work=heat-1.5*R*(T-u.s.T)
+   const work=heat-z.gas.cv*(T-u.s.T)
    $('energy').textContent='This stroke so far · Q = '+fixed(heat,1)+' J   ·   W = '+fixed(work,1)+' J'
    $('running').textContent='ΔS = '+fixed(entropyAt(x))+' J/K'
    $('dot').setAttribute('cx',X(x));$('dot').setAttribute('cy',Y(entropyAt(x)))
-   plot.locate(V,p)
+   plot.locate(point)
    for(const k of ['cold','hot']){
      $(k+'Bath').setAttribute('opacity',u.bath===k?1:.48)
      $(k+'Contact').textContent=u.bath===k?'In contact':'Isolated'
@@ -136,7 +145,7 @@ function comparison(z){
  const el=$('compare'), mode=z.mode, saved=references[mode]
  const device=deviceNames[mode]
  const current={
-   name:($('preset').value?$('preset').selectedOptions[0].textContent:'Custom')+
+   name:z.gas.name+' · '+($('preset').value?$('preset').selectedOptions[0].textContent:'Custom')+
      ' · '+z.strokes.map(u=>u.k).join(' → ')+(flip?' (alternate)':''),
    performance:z.performance, carnot:z.carnot,
    entropy:Math.abs(z.entropy)<1e-10?0:z.entropy,

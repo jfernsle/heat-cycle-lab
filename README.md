@@ -4,7 +4,7 @@ Open **index.html** directly in a browser. No server, network connection or inst
 
 Select three or four strokes. Choose each process from its menu, drag a tile to a slot, or tap the tiles in sequence after clearing the slots. Drag the dotted handles to swap strokes. **Other solution** reflects the loop in log coordinates, keeping its orientation. Try Cycle 4 and compare the two efficiencies. Which strokes absorb heat in each case?
 
-The first eight examples follow the paper's numbering. The remaining presets are Carnot, Stirling, Otto and Brayton. The gas has constant molar heat capacities and no regenerator. See **How the model works** in the app for dimensions and scaling. By default the reservoirs follow the gas extrema. Moving a reservoir slider unlinks them. The Carnot limit always uses reservoir temperatures. Refrigerator and heat pump modes traverse the same loop in reverse, starting at state 1. The table and editor show the current running order.
+Classic cycles appear first. The eight numbered examples retain the paper’s numbering. The gas has constant molar heat capacities and no regenerator. See **How the model works** in the app for dimensions and scaling. By default the reservoirs follow the gas extrema. Moving a reservoir slider unlinks them. The Carnot limit always uses reservoir temperatures. Refrigerator and heat pump modes traverse the same loop in reverse, starting at state 1. The table and editor show the current running order.
 
 ## Three classroom investigations
 
@@ -22,7 +22,7 @@ Different bath temperatures are allowed. With ΔS for the universe and positive 
 
 ## Assumptions
 
-One mole of monatomic ideal gas undergoes internally reversible strokes with one passive thermal contact per nonadiabatic stroke. The selected device determines which reservoir supplies heat. Heat Q is positive into the gas, work W positive out. No regeneration or auxiliary work drives a contact. Equality of gas and reservoir temperatures represents the quasistatic reversible limit. Negative entropy increments describe a forbidden proposal.
+One mole of monatomic or diatomic ideal gas undergoes internally reversible strokes with one passive thermal contact per nonadiabatic stroke. The selected device determines which reservoir supplies heat. Heat Q is positive into the gas, work W positive out. No regeneration or auxiliary work drives a contact. Equality of gas and reservoir temperatures represents the quasistatic reversible limit. Negative entropy increments describe a forbidden proposal.
 
 For a partial stroke, ΔS(universe) = ΔS(gas) − Q/T(bath), where ΔS(gas) = Cᵥ ln(T/T₀) + R ln(V/V₀). Gas temperature varies monotonically or remains constant, so an endpoint test and an analytic crossing locate the entire forbidden interval. Adiabats have no contact. Playback uses equal time per stroke with linear interpolation of log pressure and log volume. It is a schematic piston, with no combustion, heat-transfer rates or mechanical dynamics.
 
@@ -49,3 +49,12 @@ Reset, select Refrigerator, load Otto, move the volume ratio fully right, and se
 With the app's two fixed baths, continuous gas temperature, one passive contact per heat-transfer stroke and no regeneration, the warmest gas absorbing heat must be at or below the cold bath. The coolest gas rejecting heat must be at or above the hot bath. Therefore each change between absorption and rejection needs an intervening adiabatic stroke. With four strokes the two adiabats alternate with the two contacts. The test suite finds a working setting for every such order (32 counting rotations) at gas extrema of 300 and 600 K.
 
 For reversed Brayton, set a = (pmax/pmin)^((γ−1)/γ). The cold contact runs from Tmin to Tmax/a and the hot contact from Tmax to a Tmin. Thus some distinct pair of ordered baths can work if Tmax/a < a Tmin, with a < Tmax/Tmin for nonzero heat exchange. For γ = 5/3 this gives a lower pressure-ratio boundary of (Tmax/Tmin)^(5/4). A preset bath pair also requires Tmax/a ≤ Tc and a Tmin ≥ Th. The finite slider grid may exclude narrow intervals.
+
+## Classroom views
+
+Open **calpoly.html** for the optional Cal Poly color preview, or use the header button to change appearance without resetting the experiment. Both entry points use the same offline simulation. The preview uses Poly Green and Mustang Gold from the [Cal Poly color guidelines](https://ucm.calpoly.edu/color-guidelines). It is an independent classroom design.
+
+- Compare monatomic and diatomic ideal gases. The effective molar heat capacities are constant with three or five active quadratic degrees of freedom. Changing gas recomputes adiabats, so holding the shape slider position need not hold the pressure or volume ratio fixed. The working Brayton demos use slightly different slider positions for the two gases.
+- In refrigerator or heat pump mode, drag the two markers on the contact temperature bands. Blue marks absorption, orange rejection. The green interval can contain both ordered reservoirs. Pink means the limiting temperatures are reversed. An isothermal contact is shown as a narrow tick. Try lowering the pressure ratio until no pair works. The 5 K slider grid is coarser than the continuous theoretical criterion.
+- Switch to T–S during playback. Entropy is relative to the initial gas state. A rightward stroke absorbs heat. A leftward stroke rejects heat. The cumulative entropy graph tracks the gas plus both reservoirs. Ask students why one trace can move left while the other cannot fall during an allowed process.
+- Turn off **Show device illustration** to hide the reservoir pictograms. These give examples of applications and do not add chemical reactions or phase changes to the closed gas model.

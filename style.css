@@ -116,3 +116,39 @@ h3 span{color:#607787;font-weight:450}
 
 .basis{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:14px;font-weight:600}
 .basis select{margin:0;min-width:0;max-width:100%}
+#theme{background:transparent;color:white;border-color:#ffffff80;font-size:12px;padding:7px 10px}
+.intro p{max-width:780px;margin:6px 0;font-size:15px}
+.intro strong{display:inline}
+.choices{display:grid;gap:9px;min-width:300px}
+.choices label{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.formulae{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.formulae>div{border-top:1px solid #dbe2e6;padding-top:12px}
+.formulae p{font-size:15px;line-height:1.6}
+.sceneChoice{font-size:12px;cursor:pointer}
+#motion:not(.illustrated) .art{display:none}
+#views button{padding:8px 12px;font-size:14px}
+#window{border-top:1px solid #dde5ea;margin-top:12px;padding-top:10px}
+#window p{margin:5px 0 0;text-align:center}
+#bands{position:relative;margin:4px 10px}
+#scale{width:100%;display:block}
+#bands input{appearance:none;-webkit-appearance:none;position:absolute;height:20px;width:calc(100% + 20px);left:-10px;margin:0;transform:translateY(-50%);background:transparent;cursor:ew-resize}
+#bands input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border-radius:50%;border:3px solid white;background:currentColor;box-shadow:0 0 0 1px currentColor}
+#bands input::-moz-range-thumb{width:16px;height:16px;border:2px solid white;border-radius:50%;background:currentColor}
+#coldPin{top:34.2857%;color:#095b92}
+#hotPin{top:64.7619%;color:#a63710}
+#bandLegend,#gap{font-size:14px;font-weight:650}
+#absorb{color:#095b92}#reject{color:#a63710}#space{color:#245744}
+@media(max-width:780px){
+ .formulae{grid-template-columns:1fr}
+ #bands{height:110px}#scale{height:100%}
+ #bandLegend{font-size:12px;gap:4px}
+ #views button{font-size:12px}
+ .choices{min-width:0;width:100%}
+ .choices select{max-width:65%}
+ header strong{font-size:17px}
+}
+
+#coldLabel,#hotLabel{position:absolute;transform:translateX(-50%);font-weight:650;white-space:nowrap;font-size:14px;pointer-events:none}
+#coldLabel{top:-3px;color:#085589}
+#hotLabel{bottom:-3px;color:#a63710}
+#bands{height:116px}

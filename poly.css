@@ -1,0 +1,17 @@
+body.poly{background:#f6f6f0;color:#374f47;font-family:Arial,sans-serif}
+.poly header{background:#154734;border-bottom:5px solid #bd8b13}
+.poly header span{color:#fff;letter-spacing:1.6px}
+.poly header rect{fill:#bd8b13}
+.poly h1,.poly h2,.poly summary{font-family:Georgia,serif;letter-spacing:-.025em;color:#154734}
+.poly h1{font-size:36px}
+.poly h2{font-size:22px}
+.poly h3,.poly .value,.poly th,.poly .actions button{color:#154734}
+.poly section,.poly details{box-shadow:none;border-radius:3px;border-color:#d5dbd7}
+.poly .controls,.poly #motion,.poly .plot,.poly #compare{border-top:4px solid #154734}
+.poly button,.poly select,.poly .slot,.poly .switch,.poly .pass,.poly .fail{border-radius:3px}
+.poly #save,.poly #play,.poly .switch button[aria-pressed=true]{background:#154734;color:white}
+.poly .switch{background:#f1efe6}
+.poly .pass,.poly #status{color:#154734;background:#e7f1e8}
+.poly .slot.active{border-color:#bd8b13;box-shadow:0 0 0 2px #bd8b132d}
+.poly input:not(#cold,#hot,#hotPin,#coldPin){accent-color:#154734}
+.poly .series [data-series=Current],.poly .compareRow[data-series=Current]{--color:#154734}

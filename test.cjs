@@ -115,3 +115,35 @@ function refrigeration(key=''){
 refrigeration()
 assert.equal(coolingOrders,32)
 console.log(coolingOrders,'ordered sequences have a working refrigerator and heat pump at gas extrema 300 and 600 K.')
+
+// Independently integrate T dS on every path, including the diatomic model.
+let plotted=0
+function checkPlots(k=''){
+ if(k.length<4) for(const t of Object.keys(types))checkPlots(k+t)
+ if(k.length<3)return
+ for(const gas of ['mono','di'])for(const mode of ['engine','fridge']){
+   const z=solve(k,false,{mode,gas})
+   if(z.error)continue
+   plotted++
+   const cv=(gas==='di'?2.5:1.5)*8.314462618
+   near(z.gas.cv,cv)
+   if(mode==='fridge')assert.equal(z.feasible,z.absorb<=z.cold+1e-7&&z.reject>=z.hot-1e-7)
+   for(const u of z.strokes){
+     near(u.Q-u.W,cv*(u.e.T-u.s.T))
+     near(partial(u,1).S,u.e.S)
+     if(u.k==='A'){
+       near(u.s.S,u.e.S)
+       near(Math.log(u.s.p/u.e.p)+z.gas.gamma*Math.log(u.s.V/u.e.V),0)
+     }
+     let integral=0,prev=u.s
+     for(let j=1;j<=120;j++){
+       const pt=partial(u,j/120)
+       integral+=(pt.T+prev.T)*(pt.S-prev.S)/2
+       prev=pt
+     }
+     assert.ok(Math.abs(integral-u.Q)<.00001*Math.max(1,Math.abs(u.Q)))
+   }
+ }
+}
+checkPlots()
+console.log(plotted,'T–S paths verified.')
