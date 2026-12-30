@@ -17,16 +17,20 @@ function intersects(a,b,c,d){
  const side=(a,b,c)=>cross([b[0]-a[0],b[1]-a[1]],[c[0]-a[0],c[1]-a[1]])
  return side(a,b,c)*side(a,b,d)<0 && side(c,d,a)*side(c,d,b)<0
 }
-function solve(order,flip=false){
- const n=order.length
- if(![3,4].includes(n)||[...order].some(k=>!types[k]))throw Error('Invalid strokes')
- for(let i=0;i<n;i++)if(order[i]===order[(i+1)%n])
-   return {error:'Strokes '+(i+1)+' and '+((i+1)%n+1)+' follow the same curve. Change one to make a distinct corner. Remember that the last stroke meets the first.'}
- // Canonical rotation keeps the same shape when the starting point changes.
- const rotations=Array.from(order,(_,i)=>order.slice(i)+order.slice(0,i))
- const key=examples.includes(order)?order:examples.find(k=>rotations.includes(k))||rotations.slice().sort()[0]
+const extent=values=>Math.max(...values)-Math.min(...values)
+const cache=new Map()
+function family(key){
+ if(cache.has(key))return cache.get(key)
+ const result=buildFamily(key)
+ cache.set(key,result)
+ return result
+}
+function buildFamily(key){
+ const n=key.length
+ const choices=[]
+
  const u=[...key].map(direction)
- let best=-1, points
+
  // Fix first two signed lengths, then solve the 2x2 closure equations.
  // For four strokes, sample the free length ratio to prefer legible corners.
  for(let j=0;j<(n===3?2:720);j++){
@@ -48,29 +52,86 @@ function solve(order,flip=false){
    const [A,B,C,D]=path
    if(n===4&&(intersects(A,B,C,D)||intersects(B,C,D,A)))continue
    const score=Math.min(...size)*area/Math.max(...size)**3
-   if(score>best){best=score;points=path}
+   const spread=extent(path.map(([x,y])=>x+y))
+   const axes=[0,1].map(i=>extent(path.map(p=>p[i]))/spread)
+   choices.push({path,score,axes,signs:lengths.map(t=>Math.sign(t)).join(',')})
  }
- if(!points)return {error:'This order cannot form a simple clockwise engine with distinct strokes. Try reversing the order or changing a process.'}
- // Point reflection in log space gives the other engine with the same order.
- if(examples.includes(key) && (points[1][0]>0)!==["TATA"].includes(key))points=points.map(([x,y])=>[-x,-y])
+ if(!choices.length)return null
+ let best=choices.reduce((a,b)=>a.score>=b.score?a:b)
+ // Keep the expansion/compression branch fixed as the aspect ratio changes.
+ if(key==="TATA")best=choices.reduce((a,b)=>Math.abs(b.axes[0]-2.25)<Math.abs(a.axes[0]-2.25)?b:a)
+ const valid=choices.filter(c=>c.signs===best.signs && c.score>=best.score*(key==="APAP"?.001:.035) &&
+   Math.max(...c.axes)<=Math.max(4,...best.axes))
+ const ranges=[0,1].map(i=>extent(valid.map(c=>c.axes[i])))
+ const axis=ranges[0]>=ranges[1]-1e-8?0:1
+ const sorted=valid.sort((a,b)=>a.axes[axis]-b.axes[axis])
+ return {best,sorted,axis,adjustable:ranges[axis]>1e-5}
+}
+function solve(order,flip=false,options={}){
+ const n=order.length
+ if(![3,4].includes(n)||[...order].some(k=>!types[k]))throw Error('Invalid strokes')
+ for(let i=0;i<n;i++)if(order[i]===order[(i+1)%n])
+   return {error:'Strokes '+(i+1)+' and '+((i+1)%n+1)+' follow the same curve. Change one to make a distinct corner. Remember that the last stroke meets the first.'}
+ // Canonical rotation keeps the same shape when the starting point changes.
+ const rotations=Array.from(order,(_,i)=>order.slice(i)+order.slice(0,i))
+ const key=examples.includes(order)?order:examples.find(k=>rotations.includes(k))||rotations.slice().sort()[0]
+ const f=family(key)
+ if(!f)return {error:'This order cannot form a simple clockwise engine with distinct strokes. Try reversing the order or changing a process.'}
+ const {best,sorted,axis,adjustable}=f
+ const {low=300,high=600,shape,mode='engine',cold=low,hot=high}=options
+ if(!(high>low&&low>0&&hot>cold&&cold>0))throw Error('Invalid temperatures')
+ const reverse=mode!=='engine'
+ const index=adjustable&&shape!=null?Math.round(shape*(sorted.length-1)):sorted.indexOf(best)
+ let points=sorted[index].path
+ if(examples.includes(key) && (points[1][0]>0)!==(key==='TATA'))points=points.map(([x,y])=>[-x,-y])
  if(flip)points=points.map(([x,y])=>[-x,-y])
- const extent=values=>Math.max(...values)-Math.min(...values)
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),ts=points.map(([x,y])=>x+y)
- const scale=Math.min(Math.log(2)/extent(ts),Math.log(4)/Math.max(extent(xs),extent(ys)))
+ const scale=Math.log(high/low)/extent(ts)
  const states=Array.from(order,(_,i)=>{
    const k=(i+n-rotations.indexOf(key))%n
    const V=10*Math.exp(scale*(xs[k]-Math.min(...xs)))
-   const T=300*Math.exp(scale*(ts[k]-Math.min(...ts)))
+   const T=low*Math.exp(scale*(ts[k]-Math.min(...ts)))
    return {V,T,p:R*T/V}
  })
+ if(reverse)states.splice(1,n-1,...states.slice(1).reverse())
  const strokes=states.map((s,i)=>{
-   const e=states[(i+1)%n],k=order[i],b=types[k][1]
+   const e=states[(i+1)%n],k=order[reverse?n-1-i:i],b=types[k][1]
    const W=k==='V'?0:k==='T'?R*s.T*Math.log(e.V/s.V):R*(e.T-s.T)/(1-b)
    const Q=k==='A'?0:W+1.5*R*(e.T-s.T)
-   return {s,e,k,W,Q}
+   // Each nonadiabatic stroke exchanges heat with one fixed bath.
+   const bath=k==='A'?null:((Q>0)!==reverse?'hot':'cold')
+   const Tb=bath==='hot'?hot:bath==='cold'?cold:null
+   const dSgas=k==='A'?0:R*(1.5*Math.log(e.T/s.T)+Math.log(e.V/s.V))
+   const dSbath=Tb?-Q/Tb:0
+   const violates=T=>Tb!==null && (Q>0?T>Tb+1e-7:T<Tb-1e-7)
+   // Temperature varies monotonically in log coordinates.
+   const start=violates(s.T),end=violates(e.T)
+   const crossing=start!==end?Math.max(0,Math.min(1,Math.log(Tb/s.T)/Math.log(e.T/s.T))):0
+   const bad=start||end?[start?0:crossing,end?1:crossing]:null
+   return {s,e,k,W,Q,bath,Tb,dSgas,dSbath,dS:dSgas+dSbath,bad}
  })
  const W=strokes.reduce((a,z)=>a+z.W,0), Qin=strokes.reduce((a,z)=>a+Math.max(z.Q,0),0)
  const Tmax=Math.max(...states.map(s=>s.T))
- return {states,strokes,W,Qin,eta:W/Qin,Tmax,carnot:1-300/Tmax}
+ const Qout=Qin-W
+ const entropy=strokes.reduce((a,z)=>a+z.dSbath,0)
+ const feasible=strokes.every(z=>!z.bad)
+ const performance=reverse?(mode==='pump'?Qout:Qin)/(-W):W/Qin
+ const carnot=reverse?(mode==='pump'?hot:cold)/(hot-cold):1-cold/hot
+ const ratio={adjustable,axis,shape:index/Math.max(1,sorted.length-1),
+   V:Math.exp(scale*extent(xs)),p:Math.exp(scale*extent(ys))}
+ return {states,strokes,W,Qin,Qout,eta:W/Qin,Tmax,Tmin:low,cold,hot,carnot,performance,
+   entropy,feasible,ratio,reverse,mode}
 }
 if(typeof module!=='undefined')module.exports={solve,types,examples}
+
+// The playback coordinate is linear in log V and log p, not physical time.
+function partial(stroke,t){
+ const {s,e,Q,k,Tb}=stroke
+ const V=s.V*(e.V/s.V)**t
+ const T=s.T*(e.T/s.T)**t
+ const p=R*T/V
+ const heat=k==='T'?Q*t:k==='A'?0:Q*(T-s.T)/(e.T-s.T)
+ const entropy=t*stroke.dSgas-(Tb?heat/Tb:0)
+ return {V,T,p,heat,entropy}
+}
+if(typeof module!=='undefined')module.exports.partial=partial

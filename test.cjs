@@ -44,3 +44,48 @@ near(first.eta,1+(1-tau)/Math.log(tau))
 const rect=solve('PVPV').states
 near(solve('PVPV').W,(rect[0].V-rect[1].V)*(rect[2].p-rect[1].p))
 console.log(count,'orders checked,',accepted/2,'accepted in both configurations.')
+
+const {partial}=require('./physics.js')
+let trials=0
+function modes(key=''){
+  if(key.length<4)for(const k of Object.keys(types))modes(key+k)
+  if(key.length<3||solve(key).error)return
+  for(const shape of [0,.25,.5,.75,1])for(const flip of [true,false]){
+    const opts={low:220,high:640,shape}
+    const engine=solve(key,flip,opts)
+    const fridge=solve(key,flip,{...opts,mode:'fridge'})
+    const pump=solve(key,flip,{...opts,mode:'pump'})
+    assert.ok(engine.feasible&&engine.W>0,key)
+    near(engine.Tmax,640)
+    near(engine.W,-fridge.W)
+    near(engine.entropy,-fridge.entropy)
+    near(engine.entropy/engine.Qin,(engine.carnot-engine.performance)/engine.cold)
+    near(fridge.performance+1,pump.performance)
+    for(const z of [engine,fridge,pump]){
+      near(z.strokes.reduce((a,u)=>a+u.dSgas,0),0)
+      for(const u of z.strokes){
+        near(partial(u,1).entropy,u.dS)
+        near(partial(u,0).entropy,0)
+        if(u.k==='A')assert.equal(u.bad,null)
+      }
+      if(z.feasible)assert.ok(z.entropy>=-1e-8&&z.performance<=z.carnot+1e-8)
+      trials++
+    }
+  }
+}
+modes()
+const local=solve('APV',false,{hot:500})
+assert.ok(!local.feasible&&local.entropy>0)
+const leg=local.strokes[1]
+near(partial(leg,leg.bad[0]).T,500)
+assert.ok(partial(leg,leg.bad[0]).entropy>leg.dS)
+const demo={mode:'fridge',shape:.97,low:240,high:390}
+assert.ok(!solve('APAP',false,demo).feasible)
+assert.ok(solve('APAP',false,{...demo,hot:300,cold:270}).feasible)
+for(const mode of ['engine','fridge','pump']){
+ const z=solve('TATA',false,{mode})
+ assert.ok(z.feasible)
+ near(z.entropy,0)
+ near(z.performance,z.carnot)
+}
+console.log(trials,'mode and shape cases passed, including endpoint entropy checks.')

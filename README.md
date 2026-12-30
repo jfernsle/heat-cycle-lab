@@ -4,7 +4,21 @@ Open **index.html** directly in a browser. No server, network connection or inst
 
 Select three or four strokes. Choose each process from its menu, drag a tile to a slot, or tap the tiles in sequence after clearing the slots. Drag the dotted handles to swap strokes. **Other solution** reflects the loop in log coordinates, keeping its orientation. Try Cycle 4 and compare the two efficiencies. Which strokes absorb heat in each case?
 
-The first eight examples follow the paper's numbering. The remaining presets are Carnot, Stirling, Otto and Brayton. The gas has constant molar heat capacities and no regenerator. See **How the model works** in the app for dimensions and scaling. Reservoir temperatures for the Carnot comparison equal the gas extrema. This version models engines only.
+The first eight examples follow the paper's numbering. The remaining presets are Carnot, Stirling, Otto and Brayton. The gas has constant molar heat capacities and no regenerator. See **How the model works** in the app for dimensions and scaling. By default the reservoirs follow the gas extrema. Moving a reservoir slider unlinks them. The Carnot limit always uses reservoir temperatures. Refrigerator and heat pump modes traverse the same loop in reverse, starting at state 1. The table and editor show the current running order.
+
+## Three classroom investigations
+
+1. **Can a cycle pass the Carnot test and still fail?** Reset to Cycle 4. Lower only the hot reservoir to 500 K. The gas still reaches 600 K. The proposed entropy balance is positive (about 3.985 J/K), yet the last part of stroke 2 → 3 requires heat input above 500 K. Play to see the pause, then trace the rest of the proposed loop. Which region of the cumulative entropy graph slopes down?
+2. **Which temperatures matter for refrigeration?** Select **Try a working refrigerator**. This reversed Brayton example uses gas extrema of 240 and 390 K with reservoirs at 270 and 300 K. Change to heat pump mode and explain the difference of one between the COPs. Match the reservoirs to the gas extrema and identify the first forbidden contact. Repeat with Carnot.
+3. **Can a less efficient engine produce less total entropy?** Reset and save the engine. Choose a different cycle at the same reservoir temperatures. Compare total entropy per cycle and entropy per joule supplied. Explain why only the latter ranks efficiency unambiguously. The saved comparison lasts until cleared or the page reloads.
+
+## Assumptions
+
+One mole of monatomic ideal gas undergoes internally reversible strokes with one passive thermal contact per nonadiabatic stroke. The selected device determines which reservoir supplies heat. Heat Q is positive into the gas, work W positive out. No regeneration or auxiliary work drives a contact. Equality of gas and reservoir temperatures represents the quasistatic reversible limit. Negative entropy increments describe a forbidden proposal.
+
+For a partial stroke, ΔS(universe) = ΔS(gas) − Q/T(bath), where ΔS(gas) = Cᵥ ln(T/T₀) + R ln(V/V₀). Gas temperature varies monotonically or remains constant, so an endpoint test and an analytic crossing locate the entire forbidden interval. Adiabats have no contact. Playback uses equal time per stroke with linear interpolation of log pressure and log volume. It is a schematic piston, with no combustion, heat-transfer rates or mechanical dynamics.
+
+The minimum gas volume is 10 L. Temperature controls maintain ordered pairs and a gas temperature ratio no larger than 3 for readability. For four strokes, a dimensionless slider position selects from sampled closed shapes sorted by the displayed ratio. Slider values are illustrative and do not exhaust all geometries. Three strokes have no independent ratio after fixing temperature extrema.
 
 ## Computation
 

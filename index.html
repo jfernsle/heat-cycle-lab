@@ -6,27 +6,42 @@
 <link rel="stylesheet" href="style.css">
 <header><div class="wrap bar"><strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#087e72"/><path d="M8 8Q14 17 28 17V28Q14 27 8 18Z" fill="none" stroke="white" stroke-width="2"/></svg> Heat Cycle Lab</strong><span>THERMODYNAMICS</span></div></header>
 <main class="wrap">
-<div class="bar intro"><div><h1>Build a heat engine</h1>Choose a sequence of processes to form a clockwise cycle.</div>
+<div class="bar intro"><div><h1>Explore a gas cycle</h1>Build a loop, then test it against two thermal reservoirs.</div>
 <label>Load example <select id="preset"></select></label></div>
+<section class="controls">
+<div class="bar modes"><div class="switch" id="modes"><button data-mode="engine">Heat engine</button><button data-mode="fridge">Refrigerator</button><button data-mode="pump">Heat pump</button></div>
+<div><button id="demo">Try a working refrigerator</button> <button id="reset">Reset</button></div></div>
+<div class="ranges">
+<label>Gas minimum <output id="lowOut"></output><input type="range" id="low" min="150" max="600" step="5"></label>
+<label>Gas maximum <output id="highOut"></output><input type="range" id="high" min="170" max="1000" step="5"></label>
+<label><span id="ratioName">Volume ratio</span> <output id="shapeOut"></output><input id="shape" type="range" min="0" max="1" step=".001"></label>
+<label>Cold reservoir <output id="coldOut"></output><input type="range" id="cold" min="100" max="1000" step="5"></label>
+<label>Hot reservoir <output id="hotOut"></output><input type="range" id="hot" min="105" max="1200" step="5"></label>
+</div>
+<div class="bar links"><span id="ratios"></span><label><input type="checkbox" id="link" checked> Match reservoirs to gas extrema</label></div>
+</section>
 <div class="grid">
 <section><div class="bar"><h2>Stroke sequence</h2><div class="switch"><button id="three">3 strokes</button><button id="four">4 strokes</button></div></div>
 <p>Drag a process to a slot, or select a slot and tap a process. Drag the dotted handles to swap strokes.</p>
-<div id="slots"></div>
+<small id="direction"></small><div id="slots"></div>
 <div class="bar actions"><button id="flip">⇄ &nbsp;Other solution</button><button id="clear">Clear all</button></div>
 <h2>Processes</h2>
 <div id="palette"></div>
 </section>
 <section class="plot"><div class="bar"><h2>Pressure–volume diagram</h2><b id="status"></b></div>
 <div id="chart" aria-live="polite"></div>
-<div id="metrics"></div>
+<div id="metrics"></div><div id="verdict" role="status"></div>
 </section>
 </div>
+<section id="motion" hidden></section>
 <section id="data"></section>
 <details><summary>How the model works</summary>
 <p>One mole of monatomic ideal gas follows internally reversible strokes with γ = 5/3. Each curve obeys pV<sup>β</sup> = constant, with constant volume treated separately. The linear stroke follows p ∝ V. No heat is regenerated.</p>
 <p>Process order alone does not fix the states. The solver closes straight segments in log V and log p, choosing a simple clockwise loop. Four strokes usually allow a family of shapes. The plot shows one example on linear axes. “Other solution” reverses each stroke’s expansion or compression (heating or cooling at fixed volume) while keeping the same order and clockwise orientation.</p>
-<p>Minimum volume is 10 L and minimum temperature is 300 K. The solver targets 600 K at the hottest point and limits both pressure and volume ratios to 4 for readability. Dashed lines show the extreme isotherms. The Carnot comparison assumes reservoirs at those two temperatures.</p>
+<p>Minimum volume is 10 L. The gas extrema fix both ratios for three strokes. For four strokes the ratio slider samples closed shapes on one branch. The secondary ratio follows from closure. Blue and orange dashed curves mark the cold and hot reservoirs. Crimson dashes mark uphill heat transfer.</p>
+<p>In engine mode heat enters from the hot reservoir and leaves to the cold one. Refrigerator and heat pump modes reverse the path and contacts, with COP based on heat absorbed and heat delivered respectively. No auxiliary devices assist a transfer. Equal temperatures model the reversible limit. Adiabatic strokes have no contact.</p>
+<p>At every contact, dS for the universe equals δQ(1/Tgas − 1/Tbath). The cycle total equals the sum of −Q/Tbath because the gas returns to its initial state. A negative total or a locally negative contribution rules out the proposed operation. Values for an impossible loop describe the requested trajectory only.</p>
 <p>Heat Q is positive into the gas. Work W is positive out of the gas. Efficiency is net work divided by total positive heat input. Displayed values are rounded.</p></details>
 </main>
-<script src="physics.js"></script><script src="app.js"></script>
+<script src="physics.js"></script><script src="motion.js"></script><script src="app.js"></script>
 </html>

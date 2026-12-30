@@ -1,5 +1,49 @@
 const $=id=>document.getElementById(id)
 let order='APV',active=0,flip=false
+const defaults={low:300,high:600,hot:600,cold:300,mode:'engine',shape:null}
+let settings={...defaults}
+const backwards=()=>settings.mode!=='engine'
+const slot=i=>backwards()?order.length-1-i:i
+function configure(changes){
+ Object.assign(settings,changes)
+ if($('link').checked){settings.cold=settings.low;settings.hot=settings.high}
+ render()
+}
+for(const el of $('modes').children)el.onclick=()=>configure({mode:el.dataset.mode})
+for(const key of ['low','high','cold','hot','shape']){
+ $(key).oninput=e=>{
+   if(key==='cold'||key==='hot')$('link').checked=false
+   settings[key]=+e.target.value
+   if(key==='low'||key==='high'){
+     const {low,high}=settings
+     if(key==='low')settings.high=Math.min(Math.max(low+20,high),low*3)
+     else settings.low=Math.min(high-20,Math.max(low,5*Math.ceil(high/15)))
+   }
+   if(key==='cold')settings.hot=Math.max(settings.hot,settings.cold+5)
+   if(key==='hot')settings.cold=Math.min(settings.cold,settings.hot-5)
+   configure({})
+ }
+}
+$('link').onchange=()=>configure({})
+$('reset').onclick=()=>{settings={...defaults};$('link').checked=true;setOrder('APV')}
+$('demo').onclick=()=>{
+ $('link').checked=false
+ settings={low:240,high:390,cold:270,hot:300,shape:.97,mode:'fridge'}
+ order='APAP';flip=false;active=0;render()
+}
+function controls(z){
+ for(const el of $('modes').children)el.setAttribute('aria-pressed',settings.mode===el.dataset.mode)
+ for(const key of ['low','high','cold','hot']){
+   $(key).value=settings[key];$(key+'Out').textContent=settings[key]+' K'
+ }
+ $('direction').textContent=backwards()?'Counterclockwise · strokes shown in running order':'Clockwise · strokes shown in running order'
+ const r=z.ratio
+ $('shape').disabled=!r?.adjustable
+ $('shape').value=r?.shape??0
+ $('ratioName').textContent=r?.axis?'Pressure ratio':'Volume ratio'
+ $('shapeOut').textContent=r?(r.axis?r.p:r.V).toFixed(3):'—'
+ $('ratios').textContent=r?'rᵥ = '+r.V.toFixed(3)+'   ·   rₚ = '+r.p.toFixed(3)+(r.adjustable?'':'   ·   Ratios fixed by closure'):'Complete the loop to see ratios.'
+}
 const names=['','Ericsson','','','','','','Rectangle','Carnot','Stirling','Otto','Brayton']
 $('preset').innerHTML='<option value="" disabled>Custom cycle</option>'+examples.map((k,i)=>
  '<option value="'+k+'">'+(i<8?'Cycle '+(i+1)+(names[i]?' · ':''):'')+names[i]+'</option>').join('')
@@ -8,13 +52,13 @@ function glyph(k){
  return '<svg viewBox="0 0 35 32" aria-hidden="true"><path d="M2 2V30H34" stroke="#bac9d0" fill="none"/><path d="'+(path[k]||'')+'" stroke="currentColor" stroke-width="2.6" fill="none"/></svg>'
 }
 function setOrder(k,next=0){
- order=k;active=next;flip=false;render()
+ order=k;active=next;settings.shape=null;flip=false;render()
 }
 function place(k,i){
  const arr=[...order]
  arr[i]=k
- const next=arr.indexOf('-')
- setOrder(arr.join(''),next<0?(i+1)%order.length:next)
+ const next=backwards()?arr.lastIndexOf('-'):arr.indexOf('-')
+ setOrder(arr.join(''),slot(next<0?(i+(backwards()?order.length-1:1))%order.length:next))
 }
 function drag(el,value){
  el.draggable=true
@@ -25,14 +69,14 @@ for(const [k,[name,b,desc,color]] of Object.entries(types)){
  el.className='tile';el.style.setProperty('--c',color)
  el.innerHTML=glyph(k)+'<span>'+name+'<small>'+desc+'</small></span>'
  el.title='β = '+(k==='A'?'5/3':k==='V'?'∞':b)
- el.onclick=()=>place(k,active)
+ el.onclick=()=>place(k,slot(active))
  drag(el,k);$('palette').append(el)
 }
 $('preset').onchange=e=>setOrder(e.target.value)
 $('clear').onclick=()=>setOrder('-'.repeat(order.length))
 $('flip').onclick=()=>{flip=!flip;render()}
-$('three').onclick=()=>{if(order.length===4)setOrder(order.slice(0,3))}
-$('four').onclick=()=>{if(order.length===3)setOrder(order+'-',3)}
+$('three').onclick=()=>{if(order.length===4)setOrder(backwards()?order.slice(1):order.slice(0,3))}
+$('four').onclick=()=>{if(order.length===3)setOrder(backwards()?'-'+order:order+'-',3)}
 const label=i=>(i+1)+' → '+((i+1)%order.length+1)
 const pct=x=>(100*x).toFixed(2)+'%'
 function selectSlot(i){
@@ -40,36 +84,44 @@ function selectSlot(i){
  document.querySelectorAll('.slot').forEach((el,j)=>el.classList.toggle('active',i===j))
 }
 function render(){
+ stopMotion()
  $('three').setAttribute('aria-pressed',order.length===3)
  $('four').setAttribute('aria-pressed',order.length===4)
  $('preset').value=examples.includes(order)&&!flip?order:''
  $('slots').replaceChildren()
- Array.from(order,(k,i)=>{
+ Array.from(order,(_,i)=>{
+   const k=order[slot(i)]
    const el=document.createElement('div')
    el.className='slot'
    el.style.setProperty('--c',types[k]?.[3]||'#647986')
    el.innerHTML='<span class="grip">⠿</span><span>'+label(i)+'</span><span style="color:var(--c)">'+glyph(k)+'</span><select aria-label="Stroke '+(i+1)+'"><option value="-">Choose process</option>'+Object.keys(types).map(t=>'<option value="'+t+'">'+types[t][0]+'</option>').join('')+'</select>'
    const menu=el.querySelector('select')
    menu.value=k;menu.onfocus=el.onclick=()=>selectSlot(i)
-   menu.onchange=()=>{place(menu.value,i);$('slots').children[i].querySelector('select').focus()}
-   drag(el,String(i))
+   menu.onchange=()=>{place(menu.value,slot(i));$('slots').children[i].querySelector('select').focus()}
+   drag(el,String(slot(i)))
    el.ondragover=e=>{e.preventDefault();el.classList.add('over')}
    el.ondragleave=()=>el.classList.remove('over')
    el.ondrop=e=>{
      e.preventDefault();el.classList.remove('over')
      const t=e.dataTransfer.getData('text/plain')
-     if(Object.hasOwn(types,t))place(t,i)
+     if(Object.hasOwn(types,t))place(t,slot(i))
      else if(/^[0-3]$/.test(t)&&+t<order.length){
-       const a=[...order];[a[t],a[i]]=[a[i],a[t]];setOrder(a.join(''),i)
+       const a=[...order];[a[t],a[slot(i)]]=[a[slot(i)],a[t]];setOrder(a.join(''),i)
      }
    }
    $('slots').append(el)
  })
  selectSlot(active)
  const incomplete=order.includes('-')
- const z=incomplete?{error:'Choose a process for every stroke to draw the cycle.'}:solve(order,flip)
+ const z=incomplete?{error:'Choose a process for every stroke to draw the cycle.'}:solve(order,flip,settings)
+ controls(z)
+ $('verdict').hidden=!!z.error
+ $('motion').hidden=true
+ if(z.error&&backwards()&&!incomplete){
+   z.error=z.error.replace('clockwise','counterclockwise').replace(/Strokes (\d) and (\d)/,(_,i,j)=>'Strokes '+(order.length+1-i)+' and '+(order.length+1-j))
+ }
  $('flip').disabled=!!z.error
- $('status').textContent=z.error?(incomplete?'Incomplete':'Check order'):'↻  Clockwise'
+ $('status').textContent=z.error?(incomplete?'Incomplete':'Check order'):z.reverse?'↺ Counterclockwise':'↻ Clockwise'
  $('data').hidden=!!z.error
  $('metrics').replaceChildren()
  if(z.error){
@@ -84,32 +136,58 @@ function render(){
    return
  }
  $('chart').innerHTML=plot(z)
- $('metrics').innerHTML=[['Net work',(z.W/1000).toFixed(3)+' kJ'],['Efficiency',pct(z.eta)],['Carnot limit',pct(z.carnot)]].map(([a,b])=>'<div>'+a+'<div class="value">'+b+'</div></div>').join('')
- $('data').innerHTML='<h2>Stroke analysis</h2><p>Values of p, V and T refer to the start of each stroke. Positive Q means heat enters the gas. Positive W is work by the gas.</p><table><thead><tr>'+['Stroke','β','p (kPa)','V (L)','T (K)','Q (J)','W (J)'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+z.strokes.map(({s,k,Q,W},i)=>'<tr><td style="color:'+types[k][3]+'"><b>'+label(i)+' &nbsp; '+types[k][0]+'</b></td>'+[k==='A'?'5/3':k==='V'?'∞':types[k][1],s.p.toFixed(2),s.V.toFixed(2),s.T.toFixed(1),Q.toFixed(1),W.toFixed(1)].map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ mountMotion(z)
+ const format=z.reverse?x=>x.toFixed(3):pct
+ const metric=z.mode==='pump'?'Heating COP':z.reverse?'Cooling COP':'Efficiency'
+ $('metrics').innerHTML=[[z.reverse?'Work in':'Work out',(Math.abs(z.W)/1000).toFixed(3)+' kJ'],[metric,format(z.performance)],['Carnot limit',format(z.carnot)],['ΔS universe',(Math.abs(z.entropy)<1e-8?0:z.entropy).toFixed(3)+' J/K']].map(([a,b])=>'<div>'+a+'<div class="value">'+b+'</div></div>').join('')
+ const failed=z.strokes.findIndex(s=>s.bad)
+ const problem=z.strokes[failed]
+ $('verdict').className=z.feasible?'pass':'fail'
+ $('verdict').textContent=z.feasible?(Math.abs(z.entropy)<1e-8?'Reversible limit.':'Allowed with these reservoirs. Every contact permits the required heat flow.'):
+   'Impossible with these contacts. '+(z.entropy>=-1e-8?'The cycle passes the overall entropy test, but stroke ':'The cycle violates the overall entropy test. Stroke ') +
+   label(failed)+(problem.Q>0?' requires heat from a colder reservoir.':' requires heat to enter a hotter reservoir.')
+ $('data').innerHTML='<h2>Stroke analysis</h2><p>Values of p, V and T refer to the start of each stroke. Positive Q means heat enters the gas. Positive W is work by the gas.</p><table><thead><tr>'+['Stroke','β','p (kPa)','V (L)','T (K)','Q (J)','W (J)','Bath','ΔS gas (J/K)','ΔS bath (J/K)'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+z.strokes.map(({s,k,Q,W,bath,dSgas,dSbath},i)=>'<tr><td style="color:'+types[k][3]+'"><b>'+label(i)+' &nbsp; '+types[k][0]+'</b></td>'+[k==='A'?'5/3':k==='V'?'∞':types[k][1],s.p.toFixed(2),s.V.toFixed(2),s.T.toFixed(1),Q.toFixed(1),W.toFixed(1),bath||'—',dSgas.toFixed(3),dSbath.toFixed(3)].map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 }
-function plot({states,strokes,Tmax}){
+function plot({states,strokes,Tmax,Tmin,reverse,cold,hot}){
  const axis=key=>{
-   const a=states.map(s=>s[key]),lo=Math.min(...a),hi=Math.max(...a)
+   const a=states.map(s=>s[key])
+   if(key==='p'){
+     const volumes=states.map(s=>s.V)
+     if(cold<Tmin)a.push(R*cold/Math.min(...volumes))
+     if(hot>Tmax+1e-7)a.push(R*hot/Math.max(...volumes))
+   }
+   const lo=Math.min(...a),hi=Math.max(...a)
    const raw=(hi-lo)/5,base=10**Math.floor(Math.log10(raw))
    const step=base*[1,2,2.5,5,10].find(x=>x>=raw/base)
-   const min=Math.max(0,lo-(hi-lo)*.12),max=hi+(hi-lo)*.12
+   const min=Math.max(lo*.4,lo-(hi-lo)*.12),max=hi+(hi-lo)*.12
    const ticks=[]
    for(let x=Math.ceil(min/step)*step;x<=max;x+=step)ticks.push(+x.toFixed(3))
    return {min,max,ticks}
  }
  const v=axis('V'),p=axis('p')
  const X=x=>84+562*(x-v.min)/(v.max-v.min),Y=y=>378-336*(y-p.min)/(p.max-p.min)
- let svg='<svg viewBox="0 0 680 460" role="img" aria-label="Clockwise pressure versus volume cycle. State values follow in the table." fill="#435f72" text-anchor="middle"><defs><clipPath id="bounds"><rect x="84" y="42" width="562" height="336"/></clipPath></defs>'
+ let svg='<svg viewBox="0 0 680 460" role="img" aria-label="'+(reverse?'Counterclockwise':'Clockwise')+' pressure versus volume cycle. State values follow in the table." fill="#435f72" text-anchor="middle"><defs><clipPath id="bounds"><rect x="84" y="42" width="562" height="336"/></clipPath></defs>'
  const txt=(x,y,t,attr='')=>'<text x="'+x+'" y="'+y+'" '+attr+'>'+t+'</text>'
  const path=(d,attr)=>'<path d="'+d+'" '+attr+'/>'
  for(const x of v.ticks)svg+=path('M'+X(x)+' 42v336','stroke="#e2e9ed"')+txt(X(x),402,x)
  for(const y of p.ticks)svg+=path('M84 '+Y(y)+'h562','stroke="#e2e9ed"')+txt(72,Y(y)+5,y,'text-anchor="end"')
  svg+=path('M84 42v336h562','stroke="#7d919d" fill="none"')+txt(365,434,'Volume (L)')+txt(0,0,'Pressure (kPa)','transform="translate(20 210) rotate(-90)"')
- svg+=txt(365,21,'– –   Extreme isotherms     300 K  /  '+Tmax.toFixed(1)+' K')
  const sample=f=>Array.from({length:101},(_,j)=>f(j/100))
- for(const T of [300,Tmax]){
-   const curve=sample(t=>{const x=v.min+(v.max-v.min)*t;return [X(x),Y(R*T/x)]})
-   svg+=path('M'+curve.join('L'),'fill="none" clip-path="url(#bounds)" stroke="#8499a8" stroke-dasharray="6 5" stroke-width="1.6"')
+ const tags=[]
+ svg+=txt(155,20,'Cold · '+cold+' K','fill="#12649d" font-weight="600"')+
+   txt(360,20,'Hot · '+hot+' K','fill="#b84112" font-weight="600"')+
+   txt(552,20,strokes.some(s=>s.bad)?'✕  Uphill heat':'','fill="#b51d44"')
+ for(const [T,color,tag] of [[cold,'#12649d','Tc'],[hot,'#b84112','Th']]){
+   const left=Math.max(v.min,R*T/p.max),right=Math.min(v.max,R*T/p.min)
+   const curve=sample(t=>{const x=left*(right/left)**t;return [X(x),Y(R*T/x)]})
+   svg+=path('M'+curve.join('L'),'fill="none" clip-path="url(#bounds)" stroke="'+color+'" stroke-dasharray="7 5" stroke-width="2.6"')
+   let best=-1,point
+   for(const [x,y] of curve){
+     const dist=Math.min(...states.map(s=>Math.hypot(x-X(s.V),y-Y(s.p))),...tags.map(t=>Math.hypot(x-t.x,y-t.y)))
+     const score=Math.min(60,dist,3*(x-84),3*(646-x),3*(y-42),3*(378-y))+(T===cold?-x:x)*.025
+     if(score>best){best=score;point={x,y,color,tag}}
+   }
+   tags.push(point)
  }
  const curves=strokes.map(({s,e})=>sample(t=>[X(s.V*(e.V/s.V)**t),Y(s.p*(e.p/s.p)**t)]))
  svg+=path('M'+curves.flat().join('L')+'Z','fill="#278b9a" fill-opacity=".11"')
@@ -119,9 +197,27 @@ function plot({states,strokes,Tmax}){
    const angle=Math.atan2(c[51][1]-c[49][1],c[51][0]-c[49][0])*180/Math.PI
    svg+=path('M-7 -8L10 0L-7 8Z','fill="'+color+'" transform="translate('+c[50]+') rotate('+angle+')"')+'</g>'
  })
+ for(const {x,y,color,tag} of tags){
+   svg+='<rect x="'+(x-14)+'" y="'+(y-11)+'" width="28" height="22" rx="6" fill="'+color+'"/>'+txt(x,y+5,tag,'fill="white" font-weight="bold" font-size="14"')
+ }
+ strokes.forEach(({s,e,bad},i)=>{
+   const at=t=>[X(s.V*(e.V/s.V)**t),Y(s.p*(e.p/s.p)**t)]
+   if(bad){
+     const segment=sample(t=>at(bad[0]+(bad[1]-bad[0])*t))
+     svg+=path('M'+segment.join('L'),'stroke="#b51d44" stroke-width="12" opacity=".22" fill="none"')
+     svg+=path('M'+segment.join('L'),'stroke="#b51d44" stroke-width="5" stroke-dasharray="4 5" fill="none"')
+     const [x,y]=segment[50]
+     svg+=txt(x,y-10,'✕','fill="#b51d44" stroke="white" stroke-width="3" paint-order="stroke" font-weight="bold"')
+   }
+ })
  states.forEach(({V,p},i)=>{
    svg+='<circle cx="'+X(V)+'" cy="'+Y(p)+'" r="14" fill="#142e42" stroke="white" stroke-width="2"/>'+txt(X(V),Y(p)+5,i+1,'fill="white" font-size="15" font-weight="bold"')
  })
+ svg+='<circle id="cursor" r="8" fill="#ffda60" stroke="#182e43" stroke-width="2" visibility="hidden"/>'
+ plot.locate=(V,P)=>{
+   const el=$('cursor')
+   el.setAttribute('cx',X(V));el.setAttribute('cy',Y(P));el.setAttribute('visibility','visible')
+ }
  return svg+'</svg>'
 }
 render()
