@@ -1,0 +1,46 @@
+const assert = require('node:assert/strict')
+const { solve, types, examples } = require('./physics.js')
+const near = (a,b) => assert.ok(Math.abs(a-b)<1e-8, a+' differs from '+b)
+let count=0, accepted=0
+function check(key) {
+  count++
+  // Each clockwise turn in log coordinates is determined modulo pi.
+  // A simple clockwise polygon requires total turning of at least 2 pi
+  // when the largest possible clockwise turn is chosen at each vertex.
+  const angles=[...key].map(k=>Math.atan(types[k][1]))
+  const turns=angles.map((a,i)=>(angles[(i+1)%key.length]-a+Math.PI)%Math.PI)
+  const possible=turns.every(t=>t>0)&&turns.reduce((x,y)=>x+y,0)>1.99*Math.PI
+  for(const flip of [false,true]){
+    const z=solve(key,flip)
+    assert.equal(!z.error,possible,key)
+    if(z.error)continue
+    accepted++
+    assert.ok(z.W>0&&z.eta>0&&z.eta<=z.carnot+1e-12,key)
+    near(Math.min(...z.states.map(s=>s.T)),300)
+    near(Math.min(...z.states.map(s=>s.V)),10)
+    near(z.strokes.reduce((a,u)=>a+u.Q,0),z.W)
+    for(const {k,s,e,Q,W} of z.strokes){
+      const beta=types[k][1]
+      if(k==='V')near(s.V,e.V)
+      else near(Math.log(s.p/e.p)+beta*Math.log(s.V/e.V),0)
+      near(Q-W,1.5*8.314462618*(e.T-s.T))
+      if(k==='A')near(Q,0)
+      if(k==='T')near(W,s.p*s.V*Math.log(e.V/s.V))
+      if(k==='P')near(W,s.p*(e.V-s.V))
+      if(k==='L')near(W,(s.p+e.p)*(e.V-s.V)/2)
+    }
+  }
+}
+function visit(k=''){
+  if(k.length>=3)check(k)
+  if(k.length<4)for(const t of Object.keys(types))visit(k+t)
+}
+visit()
+for(const k of examples)assert.ok(solve(k).W>0)
+const carnot=solve('TATA')
+near(carnot.eta,carnot.carnot)
+const first=solve('ATV'),tau=300/first.Tmax
+near(first.eta,1+(1-tau)/Math.log(tau))
+const rect=solve('PVPV').states
+near(solve('PVPV').W,(rect[0].V-rect[1].V)*(rect[2].p-rect[1].p))
+console.log(count,'orders checked,',accepted/2,'accepted in both configurations.')
