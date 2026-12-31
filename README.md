@@ -2,6 +2,20 @@
 
 Open **index.html** directly in a browser. No server, network connection or installation is needed. Keep the CSS and JavaScript files beside it.
 
+**[Try the lab on your phone](#phone-preview)** · [Explore adjustable β](#adjustable-polytrope)
+
+## Phone preview
+
+GitHub displays the source of index.html. For a temporary preview from your local copy on a Mac, connect both devices to the same trusted private Wi-Fi network and double-click **Phone Preview.command** in Finder. Scan the QR code with your phone camera and open the link. Keep the Terminal window open. Press Control-C to stop, or wait 30 minutes. If the code does not appear, use the temporary link printed in Terminal. A new launch creates a new link.
+
+The launcher uses Python 3 and optionally Swift via the Mac command line tools for the QR image. It serves a snapshot of the simulation only over local HTTP at a random address path. Anyone with the link and network access can open it while active. Guest networks and some campus networks isolate devices. The launcher does not publish the project to GitHub Pages.
+
+## Adjustable polytrope
+
+Load **Adjustable β** under Other examples. Try β = 1.25 and follow stroke 1 → 2. Compare the signs of Q, W and ΔT. Switch to **Other solution** to reverse expansion and compression while preserving clockwise operation. In the log diagram the slope is −β. Try β = 1 and β = γ, then move above γ. The β = γ button tracks the gas selection exactly. All adjustable strokes share one index from 1 through 2.20. The linear stroke remains p ∝ V.
+
+## Building cycles
+
 Select three or four strokes. Choose each process from its menu, drag a tile to a slot, or tap the tiles in sequence after clearing the slots. Drag the dotted handles to swap strokes. **Other solution** reflects the loop in log coordinates, keeping its orientation. Try Cycle 4 and compare the two efficiencies. Which strokes absorb heat in each case?
 
 Classic cycles appear first. The eight numbered examples retain the paper’s numbering. The gas has constant molar heat capacities and no regenerator. See **How the model works** in the app for dimensions and scaling. By default the reservoirs follow the gas extrema. Moving a reservoir slider unlinks them. The Carnot limit always uses reservoir temperatures. Refrigerator and heat pump modes traverse the same loop in reverse, starting at state 1. The table and editor show the current running order.

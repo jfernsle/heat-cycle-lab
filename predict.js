@@ -12,6 +12,7 @@ $('predict').onclick=()=>study(true)
 let lastChallenge=-1
 $('challenge').onclick=()=>{
  const cases=[
+   ['BPV','engine',300,600,300,620,null],
    ['APV','engine',300,600,300,500,null],
    ['TPV','engine',300,600,280,645,null],
    ['APAP','fridge',240,390,270,300,.99],
@@ -26,7 +27,7 @@ $('challenge').onclick=()=>{
  const i=(lastChallenge+1+Math.floor(Math.random()*(cases.length-(lastChallenge<0?0:1))))%cases.length
  lastChallenge=i
  const [key,mode,low,high,cold,hot,shape]=cases[i]
- settings={gas:settings.gas,mode,low,high,cold,hot,shape}
+ settings={beta:1.25,gas:settings.gas,mode,low,high,cold,hot,shape}
  $('link').checked=false
  order=key;flip=false;active=0
  study(true)

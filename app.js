@@ -1,5 +1,5 @@
 let order='APV',active=0,flip=false
-const defaults={gas:'mono',low:300,high:600,hot:600,cold:300,mode:'engine',shape:null}
+const defaults={beta:1.25,gas:'mono',low:300,high:600,hot:600,cold:300,mode:'engine',shape:null}
 let settings={...defaults}
 const backwards=()=>settings.mode!=='engine'
 const slot=i=>backwards()?order.length-1-i:i
@@ -38,7 +38,35 @@ $('demo').onclick=()=>{
  order='APAP';flip=false;active=0;render()
 }
 $('gasType').onchange=e=>configure({gas:e.target.value})
+$('beta').oninput=e=>configure({beta:+e.target.value})
+$('isoBeta').onclick=()=>configure({beta:1})
+$('middleBeta').onclick=()=>configure({beta:1.25})
+$('adiBeta').onclick=()=>configure({beta:'gamma'})
+function betaControls(z){
+ const gas=gases[settings.gas]
+ const b=settings.beta==='gamma'?gas.gamma:settings.beta??types.B[1]
+ const shown=b===gas.gamma?'γ ('+gas.fraction+')':b.toFixed(2)
+ const tile=document.querySelector('#palette [data-kind=B]')
+ tile.title='β = '+shown
+ tile.querySelector('small').textContent='β = '+shown
+ $('betaBox').hidden=!order.includes('B')
+ $('beta').value=b
+ $('beta').setAttribute('aria-valuetext',shown)
+ $('betaOut').textContent='β = '+shown
+ $('adiBeta').setAttribute('aria-pressed',b===gas.gamma)
+ const hint='All adjustable strokes share β. On the log plot the slope is −β. '
+ $('betaNote').textContent=hint
+ if(concealed||z.error)return
+ $('betaNote').textContent=hint+z.strokes.map((u,i)=>{
+   if(u.k!=='B')return ''
+   const action=u.e.V>u.s.V?'expands':'compresses'
+   const change=b===1?'stays at constant temperature':u.e.T>u.s.T?'warms':'cools'
+   const flow=u.Q===0?'exchanges no heat':(u.Q>0?'absorbs ':'rejects ')+fixed(Math.abs(u.Q),1)+' J'
+   return label(i)+' · The gas '+action+', '+change+' and '+flow+'.'
+ }).filter(Boolean).join(' ')
+}
 function controls(z){
+ betaControls(z)
  $('gasType').value=settings.gas
  document.querySelector('#palette [data-kind=A]').title='β = '+gases[settings.gas].fraction
  bandView(z)
@@ -58,15 +86,15 @@ function controls(z){
  $('shapeOut').textContent=r?(r.axis?r.p:r.V).toFixed(3):'—'
  $('ratios').textContent=r?'rᵥ = '+r.V.toFixed(3)+'   ·   rₚ = '+r.p.toFixed(3)+(r.adjustable?'':'   ·   Ratios fixed by closure'):'Complete the loop to see ratios.'
 }
-const names=['','Ericsson','','','','','','Rectangle','Carnot','Stirling','Otto','Brayton']
+const names=['','Ericsson','','','','','','Rectangle','Carnot','Stirling','Otto','Brayton','Adjustable β']
 function option(i){
  return '<option value="'+examples[i]+'">'+(names[i]||'')+(names[i]&&i<8?' · ':'')+(i<8?'Cycle '+(i+1):'')+'</option>'
 }
 $('preset').innerHTML='<optgroup label="Classic cycles">'+[8,9,10,11,1].map(option).join('')+
- '</optgroup><optgroup label="Other examples">'+[0,2,3,4,5,6,7].map(option).join('')+
+ '</optgroup><optgroup label="Other examples">'+[12,0,2,3,4,5,6,7].map(option).join('')+
  '</optgroup><option value="" disabled>Custom cycle</option>'
 function glyph(k){
- const path={P:'M3 16H32',V:'M17 3V29',A:'M5 3Q9 25 31 28',T:'M4 6Q12 21 31 22',L:'M4 28L30 4'}
+ const path={P:'M3 16H32',V:'M17 3V29',A:'M5 3Q9 25 31 28',T:'M4 6Q12 21 31 22',L:'M4 28L30 4',B:'M4 4Q10 22 31 25M4 4Q16 15 31 16'}
  return '<svg viewBox="0 0 35 32" aria-hidden="true"><path d="M2 2V30H34" stroke="#bac9d0" fill="none"/><path d="'+(path[k]||'')+'" stroke="currentColor" stroke-width="2.6" fill="none"/></svg>'
 }
 function setOrder(k,next=0){
@@ -90,7 +118,10 @@ for(const [k,[name,b,desc,color]] of Object.entries(types)){
  el.onclick=()=>place(k,slot(active))
  drag(el,k);$('palette').append(el)
 }
-$('preset').onchange=e=>setOrder(e.target.value)
+$('preset').onchange=e=>{
+ if(e.target.value==='BPV')settings.beta=1.25
+ setOrder(e.target.value)
+}
 $('clear').onclick=()=>setOrder('-'.repeat(order.length))
 $('flip').onclick=()=>{flip=!flip;render()}
 $('three').onclick=()=>{if(order.length===4)setOrder(backwards()?order.slice(1):order.slice(0,3))}
@@ -106,7 +137,7 @@ function render(reveal=false){
  stopMotion()
  $('three').setAttribute('aria-pressed',order.length===3)
  $('four').setAttribute('aria-pressed',order.length===4)
- $('preset').value=examples.includes(order)&&!flip?order:''
+ $('preset').value=examples.includes(order)&&(!flip||order==='BPV')?order:''
  $('slots').replaceChildren()
  Array.from(order,(_,i)=>{
    const k=order[slot(i)]
@@ -155,7 +186,7 @@ function render(reveal=false){
    $('chart').innerHTML='<p>'+z.error+'</p>'
    if(!incomplete){
      const rev=[...order].reverse().join('')
-     if(!solve(rev).error){
+     if(!solve(rev,false,settings).error){
        $('chart').insertAdjacentHTML('beforeend','<div><button id="reverse">Reverse stroke order</button></div>')
        $('reverse').onclick=()=>setOrder(rev)
      }
@@ -181,7 +212,7 @@ function render(reveal=false){
  $('verdict').textContent=z.feasible?(Math.abs(z.entropy)<1e-8?'Reversible limit.':'Allowed with these reservoirs. Every contact permits the required heat flow.'):
    'Impossible with these contacts. '+(z.entropy>=-1e-8?'The cycle passes the overall entropy test, but stroke ':'The cycle violates the overall entropy test. Stroke ') +
    label(failed)+(problem.Q>0?' requires heat from a colder reservoir.':' requires heat to enter a hotter reservoir.')
- $('data').innerHTML='<h2>Stroke analysis</h2><p>Values of p, V and T refer to the start of each stroke. Positive Q means heat enters the gas. Positive W is work by the gas.</p><table><thead><tr>'+['Stroke','β','p (kPa)','V (L)','T (K)','Q (J)','W (J)','Bath','ΔS gas (J/K)','ΔS bath (J/K)'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+z.strokes.map(({s,k,Q,W,bath,dSgas,dSbath},i)=>'<tr><td style="color:'+types[k][3]+'"><b>'+label(i)+' &nbsp; '+types[k][0]+'</b></td>'+[k==='A'?gases[settings.gas].fraction:k==='V'?'∞':types[k][1],s.p.toFixed(2),s.V.toFixed(2),s.T.toFixed(1),Q.toFixed(1),W.toFixed(1),bath||'—',dSgas.toFixed(3),dSbath.toFixed(3)].map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ $('data').innerHTML='<h2>Stroke analysis</h2><p>Values of p, V and T refer to the start of each stroke. Positive Q means heat enters the gas. Positive W is work by the gas.</p><table><thead><tr>'+['Stroke','β','p (kPa)','V (L)','T (K)','Q (J)','W (J)','Bath','ΔS gas (J/K)','ΔS bath (J/K)'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+z.strokes.map(({s,k,Q,W,bath,dSgas,dSbath},i)=>'<tr><td style="color:'+types[k][3]+'"><b>'+label(i)+' &nbsp; '+types[k][0]+'</b></td>'+[k==='A'||(k==='B'&&z.beta===z.gas.gamma)?z.gas.fraction:k==='B'?fixed(z.beta,2):k==='V'?'∞':types[k][1],s.p.toFixed(2),s.V.toFixed(2),s.T.toFixed(1),Q.toFixed(1),W.toFixed(1),bath||'—',dSgas.toFixed(3),dSbath.toFixed(3)].map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
 }
 function plot({states,strokes,Tmax,Tmin,reverse,cold,hot}){
  const horizontal=tsView?'S':'V',vertical=tsView?'T':'p'

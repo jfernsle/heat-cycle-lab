@@ -199,3 +199,12 @@ h3 span{color:#607787;font-weight:450}
 .plot>.bar{flex-wrap:wrap}
 #logHelp{margin:0 0 12px}
 @media(max-width:500px){#views button{padding:7px 6px}}
+#betaBox{margin-top:14px;padding:12px;background:#f4f6f3;border-radius:6px}
+#betaBox .bar{flex-wrap:wrap}
+#betaBox input{flex:1;min-width:145px}
+#betaBox button{padding:7px}
+#betaBox button[aria-pressed=true]{background:#154734;color:white}
+#betaBox p{font-size:13px;margin:6px 0 0}
+@media(min-width:1050px){#palette{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:941px) and (max-width:1049px){#palette{grid-template-columns:repeat(3,1fr)}}
+.tile:last-child{grid-column:auto}

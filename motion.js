@@ -104,7 +104,7 @@ function mountMotion(z){
    $('gas').setAttribute('fill','hsl('+(205-186*(T-z.Tmin)/(z.Tmax-z.Tmin))+' 65% 72%)')
    $('piston').setAttribute('transform','translate(0 '+(218-height)+')')
    $('gasLabel').textContent='Gas · '+fixed(T,2)+' K'
-   $('phase').textContent=label(i)+' · '+types[u.k][0]
+   $('phase').textContent=label(i)+' · '+types[u.k][0]+(u.k==='B'?' · β = '+(u.b===z.gas.gamma?'γ':fixed(u.b,2)):'')
    $('instant').textContent=fixed(V,2)+' L   ·   '+fixed(p,1)+' kPa'
    const work=heat-z.gas.cv*(T-u.s.T)
    $('energy').textContent='This stroke so far · Q = '+fixed(heat,1)+' J   ·   W = '+fixed(work,1)+' J'
@@ -168,7 +168,7 @@ function comparison(z){
  const device=deviceNames[mode]
  const current={
    name:z.gas.name+' · '+($('preset').value?$('preset').selectedOptions[0].textContent:'Custom')+
-     ' · '+z.strokes.map(u=>u.k).join(' → ')+(flip?' (alternate)':''),
+     ' · '+z.strokes.map(u=>u.k==='B'?'β='+(u.b===z.gas.gamma?'γ':fixed(u.b,2)):u.k).join(' → ')+(flip?' (alternate)':''),
    performance:z.performance, carnot:z.carnot,
    entropy:Math.abs(z.entropy)<1e-10?0:z.entropy,
    heat:mode==='pump'?z.Qout:z.Qin,work:Math.abs(z.W),

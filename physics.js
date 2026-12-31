@@ -4,17 +4,19 @@ const types = {
  V:['Isochoric',Infinity,'Constant volume','#9660bd'],
  T:['Isothermal',1,'Constant temperature','#087e72'],
  A:['Adiabatic',5/3,'No heat transfer','#cd541e'],
- L:['Linear',-1,'Pressure ∝ volume','#ab3d69']
+ L:['Linear',-1,'Pressure ∝ volume','#ab3d69'],
+ B:['Polytropic',1.25,'Adjust β','#745514']
 }
-const examples=['ATV','PTPT','PVA','APV','TPV','PVT','PLV','PVPV','TATA','TVTV','AVAV','APAP']
+const examples=['ATV','PTPT','PVA','APV','TPV','PVT','PLV','PVPV','TATA','TVTV','AVAV','APAP','BPV']
 const R=8.314462618
 const cross=(a,b)=>a[0]*b[1]-a[1]*b[0]
 const gases={
  mono:{name:'Monatomic',gamma:5/3,fraction:'5/3',cv:1.5*R},
  di:{name:'Diatomic',gamma:7/5,fraction:'7/5',cv:2.5*R}
 }
-function direction(k,gamma){
- const b=k==='A'?gamma:types[k][1], h=Math.hypot(1,b)
+const exponent=(k,gamma,beta)=>k==='A'?gamma:k==='B'?beta:types[k][1]
+function direction(k,gamma,beta){
+ const b=exponent(k,gamma,beta), h=Math.hypot(1,b)
  return k==='V'?[0,1]:[1/h,-b/h]
 }
 function intersects(a,b,c,d){
@@ -23,18 +25,19 @@ function intersects(a,b,c,d){
 }
 const extent=values=>Math.max(...values)-Math.min(...values)
 const cache=new Map()
-function family(key,gamma){
- const id=key+gamma
+function family(key,gamma,beta){
+ const id=key+gamma+(key.includes('B')?'/'+beta:'')
  if(cache.has(id))return cache.get(id)
- const result=buildFamily(key,gamma)
+ const result=buildFamily(key,gamma,beta)
+ if(cache.size>=96)cache.delete(cache.keys().next().value)
  cache.set(id,result)
  return result
 }
-function buildFamily(key,gamma){
+function buildFamily(key,gamma,beta){
  const n=key.length
  const choices=[]
 
- const u=[...key].map(k=>direction(k,gamma))
+ const u=[...key].map(k=>direction(k,gamma,beta))
 
  // Fix first two signed lengths, then solve the 2x2 closure equations.
  // For four strokes, sample the free length ratio to prefer legible corners.
@@ -75,14 +78,17 @@ function buildFamily(key,gamma){
 function solve(order,flip=false,options={}){
  const n=order.length
  if(![3,4].includes(n)||[...order].some(k=>!types[k]))throw Error('Invalid strokes')
- for(let i=0;i<n;i++)if(order[i]===order[(i+1)%n])
+ const gas=gases[options.gas??'mono']
+ const {gamma,cv}=gas
+ const beta=options.beta==='gamma'?gamma:options.beta??types.B[1]
+ if(!Number.isFinite(beta)||beta<1||beta>2.2)throw Error('Invalid adjustable exponent')
+ const indices=[...order].map(k=>exponent(k,gamma,beta))
+ for(let i=0;i<n;i++)if(indices[i]===indices[(i+1)%n])
    return {error:'Strokes '+(i+1)+' and '+((i+1)%n+1)+' follow the same curve. Change one to make a distinct corner. Remember that the last stroke meets the first.'}
  // Canonical rotation keeps the same shape when the starting point changes.
  const rotations=Array.from(order,(_,i)=>order.slice(i)+order.slice(0,i))
  const key=examples.includes(order)?order:examples.find(k=>rotations.includes(k))||rotations.slice().sort()[0]
- const gas=gases[options.gas??'mono']
- const {gamma,cv}=gas
- const f=family(key,gamma)
+ const f=family(key,gamma,beta)
  if(!f)return {error:'This order cannot form a simple clockwise engine with distinct strokes. Try reversing the order or changing a process.'}
  const {best,sorted,axis,adjustable}=f
  const {low=300,high=600,shape,mode='engine',cold=low,hot=high}=options
@@ -102,20 +108,20 @@ function solve(order,flip=false,options={}){
  })
  if(reverse)states.splice(1,n-1,...states.slice(1).reverse())
  const strokes=states.map((s,i)=>{
-   const e=states[(i+1)%n],k=order[reverse?n-1-i:i],b=k==='A'?gamma:types[k][1]
-   const W=k==='V'?0:k==='T'?R*s.T*Math.log(e.V/s.V):R*(e.T-s.T)/(1-b)
-   const Q=k==='A'?0:W+cv*(e.T-s.T)
+   const e=states[(i+1)%n],k=order[reverse?n-1-i:i],b=exponent(k,gamma,beta)
+   const W=k==='V'?0:b===1?R*s.T*Math.log(e.V/s.V):R*(e.T-s.T)/(1-b)
+   const Q=b===gamma?0:W+cv*(e.T-s.T)
    // Each nonadiabatic stroke exchanges heat with one fixed bath.
-   const bath=k==='A'?null:((Q>0)!==reverse?'hot':'cold')
+   const bath=b===gamma?null:((Q>0)!==reverse?'hot':'cold')
    const Tb=bath==='hot'?hot:bath==='cold'?cold:null
-   const dSgas=k==='A'?0:cv*Math.log(e.T/s.T)+R*Math.log(e.V/s.V)
+   const dSgas=b===gamma?0:cv*Math.log(e.T/s.T)+R*Math.log(e.V/s.V)
    const dSbath=Tb?-Q/Tb:0
    const violates=T=>Tb!==null && (Q>0?T>Tb+1e-7:T<Tb-1e-7)
    // Temperature varies monotonically in log coordinates.
    const start=violates(s.T),end=violates(e.T)
    const crossing=start!==end?Math.max(0,Math.min(1,Math.log(Tb/s.T)/Math.log(e.T/s.T))):0
    const bad=start||end?[start?0:crossing,end?1:crossing]:null
-   return {s,e,k,W,Q,bath,Tb,dSgas,dSbath,dS:dSgas+dSbath,bad}
+   return {s,e,k,b,W,Q,bath,Tb,dSgas,dSbath,dS:dSgas+dSbath,bad}
  })
  const W=strokes.reduce((a,z)=>a+z.W,0), Qin=strokes.reduce((a,z)=>a+Math.max(z.Q,0),0)
  const Tmax=Math.max(...states.map(s=>s.T))
@@ -134,7 +140,7 @@ function solve(order,flip=false,options={}){
  const bounds=sign=>strokes.filter(u=>sign*u.Q>0).flatMap(u=>[u.s.T,u.e.T])
  const absorb=Math.max(...bounds(1)),reject=Math.min(...bounds(-1))
  const gap=reject-absorb
- return {gas,absorb,reject,gap,states,strokes,W,Qin,Qout,eta:W/Qin,Tmax,Tmin:low,cold,hot,carnot,performance,
+ return {gas,beta,absorb,reject,gap,states,strokes,W,Qin,Qout,eta:W/Qin,Tmax,Tmin:low,cold,hot,carnot,performance,
    entropy,feasible,ratio,reverse,mode}
 }
 if(typeof module!=='undefined')module.exports={solve,types,examples}
@@ -145,7 +151,7 @@ function partial(stroke,t){
  const V=s.V*(e.V/s.V)**t
  const T=s.T*(e.T/s.T)**t
  const p=R*T/V
- const heat=k==='T'?Q*t:k==='A'?0:Q*(T-s.T)/(e.T-s.T)
+ const heat=stroke.b===1?Q*t:!Tb?0:Q*(T-s.T)/(e.T-s.T)
  const entropy=t*stroke.dSgas-(Tb?heat/Tb:0)
  return {V,T,p,heat,entropy,S:s.S+t*stroke.dSgas}
 }

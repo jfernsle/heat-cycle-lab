@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const { solve, types, examples } = require('./physics.js')
+const standard=Object.keys(types).filter(k=>k!=='B')
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-8, a+' differs from '+b)
 let count=0, accepted=0
 function check(key) {
@@ -33,7 +34,7 @@ function check(key) {
 }
 function visit(k=''){
   if(k.length>=3)check(k)
-  if(k.length<4)for(const t of Object.keys(types))visit(k+t)
+  if(k.length<4)for(const t of standard)visit(k+t)
 }
 visit()
 for(const k of examples)assert.ok(solve(k).W>0)
@@ -48,7 +49,7 @@ console.log(count,'orders checked,',accepted/2,'accepted in both configurations.
 const {partial}=require('./physics.js')
 let trials=0
 function modes(key=''){
-  if(key.length<4)for(const k of Object.keys(types))modes(key+k)
+  if(key.length<4)for(const k of standard)modes(key+k)
   if(key.length<3||solve(key).error)return
   for(const shape of [0,.25,.5,.75,1])for(const flip of [true,false]){
     const opts={low:220,high:640,shape}
@@ -93,7 +94,7 @@ console.log(trials,'mode and shape cases passed, including endpoint entropy chec
 // Can any ordered reservoir pair serve this loop? Use the actual 5 K slider grid.
 let coolingOrders=0
 function refrigeration(key=''){
-  if(key.length<4)for(const k of Object.keys(types))refrigeration(key+k)
+  if(key.length<4)for(const k of standard)refrigeration(key+k)
   if(key.length<3||solve(key).error)return
   function witness(){
     for(const flip of [false,true])for(let i=0;i<=100;i++){
@@ -119,7 +120,7 @@ console.log(coolingOrders,'ordered sequences have a working refrigerator and hea
 // Independently integrate T dS on every path, including the diatomic model.
 let plotted=0
 function checkPlots(k=''){
- if(k.length<4) for(const t of Object.keys(types))checkPlots(k+t)
+ if(k.length<4) for(const t of standard)checkPlots(k+t)
  if(k.length<3)return
  for(const gas of ['mono','di'])for(const mode of ['engine','fridge']){
    const z=solve(k,false,{mode,gas})
@@ -147,3 +148,32 @@ function checkPlots(k=''){
 }
 checkPlots()
 console.log(plotted,'T–S paths verified.')
+
+// Adjustable polytropes are tested separately from the five original types.
+for(const gas of ['mono','di']){
+ const gamma=gas==='mono'?5/3:7/5
+ for(const beta of [1,1.01,1.25,1.4,'gamma',1.8,2.2]){
+   const b=beta==='gamma'?gamma:beta
+   for(const flip of [false,true])for(const mode of ['engine','fridge','pump']){
+     const z=solve('BPV',flip,{gas,beta,mode})
+     assert.ok(z.W*(mode==='engine'?1:-1)>0)
+     const u=z.strokes.find(u=>u.k==='B')
+     near(u.b,b)
+     near(Math.log(u.s.p/u.e.p),b*Math.log(u.e.V/u.s.V))
+     near(u.Q,u.W*(gamma-b)/(gamma-1))
+     near(partial(u,1).heat,u.Q)
+     near(partial(u,1).entropy,u.dS)
+     near(u.Q-u.W,z.gas.cv*(u.e.T-u.s.T))
+     if(b===gamma)assert.equal(u.bath,null)
+     if(b>1&&b<gamma)assert.ok(u.Q*(u.e.T-u.s.T)<0)
+     if(b===1||b===gamma){
+       const equivalent=solve(b===1?'TPV':'APV',flip,{gas,mode})
+       near(z.W,equivalent.W)
+       near(z.entropy,equivalent.entropy)
+     }
+   }
+ }
+ assert.ok(solve('BTV',false,{gas,beta:1}).error)
+ assert.ok(solve('BAV',false,{gas,beta:'gamma'}).error)
+}
+console.log('Adjustable β energy, signs, limits and coincident paths passed.')

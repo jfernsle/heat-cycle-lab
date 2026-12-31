@@ -43,6 +43,14 @@
 
 
 <div id="palette"></div>
+<div id="betaBox" hidden>
+<div class="bar">
+<label for="beta">Polytropic exponent <b id="betaOut"></b></label>
+<input type="range" id="beta" min="1" max="2.2" step="0.01">
+<div><button id="isoBeta">β = 1</button> <button id="middleBeta">β = 1.25</button> <button id="adiBeta">β = γ</button></div>
+</div>
+<p id="betaNote"></p>
+</div>
 </section>
 <section id="feedback" role="status" hidden></section>
 <div class="grid">
@@ -82,12 +90,15 @@
 <p>τ = T<sub>min</sub>/T<sub>max</sub> &nbsp; · &nbsp; r<sub>V</sub> = V<sub>max</sub>/V<sub>min</sub> &nbsp; · &nbsp; r<sub>p</sub> = p<sub>max</sub>/p<sub>min</sub></p></div>
 <div><h3>Closing the cycle</h3>
 <p>pV<sup>β</sup> = constant &nbsp; · &nbsp; TV<sup>β−1</sup> = constant</p>
-<p>P holds pressure fixed (β = 0), T holds temperature fixed (β = 1), A is adiabatic (β = γ), L has p ∝ V (β = −1), and V holds volume fixed.</p>
+<p>P holds pressure fixed (β = 0), T holds temperature fixed (β = 1), A is adiabatic (β = γ), L has p ∝ V (β = −1), V holds volume fixed, and B represents an adjustable polytrope. All B strokes share the selected β.</p>
 <p>Set x = ln(V/V₁) and y = ln(p/p₁). Then y = −βx + constant, and x + y = ln(T/T₁). The axes use the same scale, so each isotherm slopes down at 45°. The spacing between the extreme values of x + y is −ln τ. The solver closes the loop by requiring ΣΔln V = ΣΔln p = 0. It sets V<sub>min</sub> = 10 L and scales the shape to the gas extrema. Three strokes fix both ratios. Four can allow a family of sampled shapes. Other solution reflects the loop in log space.</p></div>
 <div><h3>Energy per stroke</h3>
 <p>ΔU = nC<sub>V</sub>(T₂ − T₁) &nbsp; · &nbsp; Q = ΔU + W<br>W = ∫ p dV = (p₂V₂ − p₁V₁)/(1 − β) for finite β ≠ 1.</p>
 <p>Isothermal &nbsp; W = Q = nRT ln(V₂/V₁)<br>Isochoric &nbsp; W = 0<br>Adiabatic &nbsp; Q = 0</p>
 <p>Q<sub>in</sub> = Σ max(Q, 0) &nbsp; · &nbsp; Q<sub>out</sub> = Σ max(−Q, 0)<br>W<sub>net</sub> = ∮ p dV = Q<sub>in</sub> − Q<sub>out</sub> = ∮ T dS<sub>gas</sub></p></div>
+<div><h3>Heat flow on a polytrope</h3>
+<p>For finite β, nR dT = (1 − β)p dV and δQ = [(γ − β)/(γ − 1)] p dV. Thus β = 1 sets the temperature threshold and β = γ sets the heat-flow threshold.</p>
+<p>For 1 &lt; β &lt; γ, expansion cools the gas while it absorbs heat. Compression warms it while it rejects heat. The adjustable path is an idealized constant-exponent model. A real cylinder exchanging heat with its walls need not follow a single power law.</p></div>
 <div><h3>Entropy at each contact</h3>
 <p>ΔS<sub>gas</sub> = nC<sub>V</sub> ln(T₂/T₁) + nR ln(V₂/V₁)<br>ΔS<sub>bath</sub> = −Q/T<sub>bath</sub></p>
 <p>dS<sub>univ</sub> = δQ (1/T<sub>gas</sub> − 1/T<sub>bath</sub>) ≥ 0</p>
