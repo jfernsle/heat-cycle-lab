@@ -208,3 +208,5 @@ h3 span{color:#607787;font-weight:450}
 @media(min-width:1050px){#palette{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(min-width:941px) and (max-width:1049px){#palette{grid-template-columns:repeat(3,1fr)}}
 .tile:last-child{grid-column:auto}
+
+.intro .version{display:inline-block;background:#f6ebc9;color:#614509;border-radius:4px;padding:3px 9px;font-weight:700;font-size:12px;letter-spacing:.03em;margin-bottom:5px}

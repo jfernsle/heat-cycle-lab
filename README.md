@@ -1,12 +1,24 @@
-# Heat Cycle Lab
+# Heat Cycle Lab · v0.9 Beta
 
-Open **index.html** directly in a browser. No server, network connection or installation is needed. Keep the CSS and JavaScript files beside it.
+**[Launch Heat Cycle Lab](https://jfernsle.github.io/heat-cycle-lab/)** · [Report a problem or suggest an improvement](https://github.com/jfernsle/heat-cycle-lab/issues/new)
 
-**[Try the lab on your phone](#phone-preview)** · [Explore adjustable β](#adjustable-polytrope)
+Heat Cycle Lab is an interactive simulation for undergraduate thermodynamics. It accompanies an ongoing research project on the efficiency of ideal gas cycles, the entropy they produce, and the conditions under which they can operate. Feedback from instructors and students is welcome.
+
+## Try it in class
+
+Open the lab on a phone or computer. In **Explore**, build a heat engine, refrigerator or heat pump and follow the energy and entropy changes through each stroke. Choose **Predict first** to test your reasoning before seeing the results, or **New challenge** for a fresh setup.
+
+Try lowering the hot reservoir to 500 K on the default cycle. Can a cycle satisfy the Carnot bound and still require heat to flow from a colder body to a hotter one?
+
+**[Classroom investigations](#three-classroom-investigations)** · [Adjustable β](#adjustable-polytrope) · [Model assumptions](#assumptions)
+
+## Offline use
+
+Download and extract the repository, then open **index.html** in a browser. Keep the CSS and JavaScript files beside it. The lab runs offline without installation.
 
 ## Phone preview
 
-GitHub displays the source of index.html. For a temporary preview from your local copy on a Mac, connect both devices to the same trusted private Wi-Fi network and double-click **Phone Preview.command** in Finder. Scan the QR code with your phone camera and open the link. Keep the Terminal window open. Press Control-C to stop, or wait 30 minutes. If the code does not appear, use the temporary link printed in Terminal. A new launch creates a new link.
+For everyday use, open the [live simulation](https://jfernsle.github.io/heat-cycle-lab/) in your phone browser. For a temporary preview from your local copy on a Mac, connect both devices to the same trusted private Wi-Fi network and double-click **Phone Preview.command** in Finder. Scan the QR code with your phone camera and open the link. Keep the Terminal window open. Press Control-C to stop, or wait 30 minutes. If the code does not appear, use the temporary link printed in Terminal. A new launch creates a new link.
 
 The launcher uses Python 3 and optionally Swift via the Mac command line tools for the QR image. It serves a snapshot of the simulation only over local HTTP at a random address path. Anyone with the link and network access can open it while active. Guest networks and some campus networks isolate devices. The launcher does not publish the project to GitHub Pages.
 
@@ -18,7 +30,7 @@ Load **Adjustable β** under Other examples. Try β = 1.25 and follow stroke 1 �
 
 Select three or four strokes. Choose each process from its menu, drag a tile to a slot, or tap the tiles in sequence after clearing the slots. Drag the dotted handles to swap strokes. **Other solution** reflects the loop in log coordinates, keeping its orientation. Try Cycle 4 and compare the two efficiencies. Which strokes absorb heat in each case?
 
-Classic cycles appear first. The eight numbered examples retain the paper’s numbering. The gas has constant molar heat capacities and no regenerator. See **How the model works** in the app for dimensions and scaling. By default the reservoirs follow the gas extrema. Moving a reservoir slider unlinks them. The Carnot limit always uses reservoir temperatures. Refrigerator and heat pump modes traverse the same loop in reverse, starting at state 1. The table and editor show the current running order.
+Classic cycles appear first. The eight numbered examples follow the accompanying research project’s cycle numbering. The gas has constant molar heat capacities and no regenerator. See **How the model works** in the app for dimensions and scaling. By default the reservoirs follow the gas extrema. Moving a reservoir slider unlinks them. The Carnot limit always uses reservoir temperatures. Refrigerator and heat pump modes traverse the same loop in reverse, starting at state 1. The table and editor show the current running order.
 
 ## Three classroom investigations
 
