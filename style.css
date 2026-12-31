@@ -195,3 +195,7 @@ h3 span{color:#607787;font-weight:450}
 .scanKey .otherBath:before{background:#fff0cf;border-bottom:3px solid #a05800}
 #feedback{margin-bottom:14px}
 #yourReason{overflow-wrap:anywhere;white-space:pre-wrap}
+#views{flex-wrap:wrap}
+.plot>.bar{flex-wrap:wrap}
+#logHelp{margin:0 0 12px}
+@media(max-width:500px){#views button{padding:7px 6px}}

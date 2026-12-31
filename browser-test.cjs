@@ -12,6 +12,9 @@ await l('#predict').click()
 await l('#hot').evaluate(el=>{el.value=500;el.dispatchEvent(new Event('input'))})
 assert.equal(await l('#reveal').isDisabled(),true)
 for(const id of ['verdict','motion','window','data','explore','compare'])assert.ok(await l('#'+id).isHidden())
+await l('#logPV').click()
+assert.match(await l('#chart').textContent(),/ln\(V\/V₁\)/)
+assert.ok(!(await l('#chart').textContent()).includes('Uphill'))
 await l('#ts').click()
 assert.ok(!(await l('#chart').textContent()).includes('Uphill'))
 await l('input[value=no]').check()
@@ -84,6 +87,22 @@ for(const k of await l('#preset option').evaluateAll(a=>a.map(e=>e.value).filter
  await l('#flip').click()
  assert.equal(await l('#chart svg').count(),1)
 }
+// Verify straight strokes, physical slopes and live cursor in log coordinates.
+await l('#logPV').click()
+for(const [key,beta] of [['PLV',[0,-1,Infinity]],['ATV',[5/3,1,Infinity]],['PVPV',[0,Infinity,0,Infinity]]]){
+ await l('#preset').selectOption(key)
+ await slider('progress',.5)
+ const slopes=await l('#chart svg g path:first-of-type').evaluateAll(paths=>paths.map(path=>{
+   const a=path.getPointAtLength(0),b=path.getPointAtLength(path.getTotalLength())
+   const mid=path.getPointAtLength(path.getTotalLength()/2)
+   if(Math.hypot(mid.x-(a.x+b.x)/2,mid.y-(a.y+b.y)/2)>.01)throw Error('Not straight')
+   return Math.abs(a.x-b.x)<.001?Infinity:(b.y-a.y)/(b.x-a.x)
+ }))
+ assert.equal(slopes.length,beta.length)
+ slopes.forEach((s,i)=>assert.ok(s===beta[i]||Math.abs(s-beta[i])<.0001))
+ assert.equal(await l('#cursor').getAttribute('visibility'),'visible')
+}
+await l('#pv').click()
 await l('#three').click()
 await l('#clear').click()
 for(const i of [0,1,2])await l('.tile').nth(i).dragTo(l('.slot').nth(i))

@@ -72,3 +72,9 @@ The dashed gas curve shows entropy relative to the starting state. The dotted re
 In **Explore a parameter**, choose the two axes. Inspect samples by clicking the plot or using its slider. Only **Use this point** changes the cycle. Temperature-ratio and performance sweeps vary the gas maximum at fixed minimum and log-space shape. Shape sweeps hold the gas extrema fixed. Reservoir sweeps hold the path fixed and unlink the baths. Each point uses the same thermodynamic tests as the main animation. Curves and shading interpolate between discrete samples, so read boundaries as approximate.
 
 Try a working refrigerator with pressure ratio on the horizontal axis and available ΔT on the vertical axis. Moving from large to small pressure ratios, find where the chosen reservoirs cease to work. Continue until no distinct pair can work. The amber interval corresponds to a theoretically possible alternative bath pair, even if the 5 K control grid cannot accommodate it.
+
+## Logarithmic coordinates
+
+Choose **ln p vs ln V** to plot x = ln(V/V₁) and y = ln(p/p₁) with equal scale on both axes. Nonvertical polytropes have slope −β. Isochores are vertical. Each reservoir isotherm obeys x + y = ln(Tbath/T₁). The area in these coordinates does not give work.
+
+Compare Cycles 7 and 8 at the same gas extrema. Why does a slope of +1 in Cycle 7 force ln(rp) = ln(rV)? Can the rectangle in Cycle 8 change shape while keeping ln(rp) + ln(rV) fixed? Return to P–V to compare work.

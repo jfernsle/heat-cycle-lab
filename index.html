@@ -48,8 +48,9 @@
 <div class="grid">
 <section id="question" hidden></section>
 <section id="motion" hidden></section>
-<section class="plot"><div class="bar"><div class="switch" id="views"><button id="pv" aria-pressed="true">P–V diagram</button><button id="ts" aria-pressed="false">T–S diagram</button></div><b id="status"></b></div>
+<section class="plot"><div class="bar"><div class="switch" id="views"><button id="pv" aria-pressed="true">P–V diagram</button><button id="ts" aria-pressed="false">T–S diagram</button><button id="logPV" aria-pressed="false">ln p vs ln V</button></div><b id="status"></b></div>
 <div id="chart" aria-live="polite"></div>
+<p id="logHelp" hidden>Each polytrope is straight with slope −β. Isotherms have slope −1, adiabats −γ, and Cycle 7’s diagonal +1. Isochores are vertical. The shaded area here does not measure work.</p>
 <p id="tsHelp" hidden>Moving right means heat enters the gas. A vertical stroke is adiabatic. The signed area ∮ T dS equals net heat and thus net work by the gas. This horizontal axis tracks the gas alone.</p>
 <div id="metrics"></div><div id="verdict" role="status"></div>
 </section>
@@ -82,7 +83,7 @@
 <div><h3>Closing the cycle</h3>
 <p>pV<sup>β</sup> = constant &nbsp; · &nbsp; TV<sup>β−1</sup> = constant</p>
 <p>P holds pressure fixed (β = 0), T holds temperature fixed (β = 1), A is adiabatic (β = γ), L has p ∝ V (β = −1), and V holds volume fixed.</p>
-<p>In log coordinates Δln p = −β Δln V. The solver closes the loop by requiring ΣΔln V = ΣΔln p = 0. It sets V<sub>min</sub> = 10 L and scales the shape to the gas extrema. Three strokes fix both ratios. Four can allow a family of sampled shapes. Other solution reflects the loop in log space.</p></div>
+<p>Set x = ln(V/V₁) and y = ln(p/p₁). Then y = −βx + constant, and x + y = ln(T/T₁). The axes use the same scale, so each isotherm slopes down at 45°. The spacing between the extreme values of x + y is −ln τ. The solver closes the loop by requiring ΣΔln V = ΣΔln p = 0. It sets V<sub>min</sub> = 10 L and scales the shape to the gas extrema. Three strokes fix both ratios. Four can allow a family of sampled shapes. Other solution reflects the loop in log space.</p></div>
 <div><h3>Energy per stroke</h3>
 <p>ΔU = nC<sub>V</sub>(T₂ − T₁) &nbsp; · &nbsp; Q = ΔU + W<br>W = ∫ p dV = (p₂V₂ − p₁V₁)/(1 − β) for finite β ≠ 1.</p>
 <p>Isothermal &nbsp; W = Q = nRT ln(V₂/V₁)<br>Isochoric &nbsp; W = 0<br>Adiabatic &nbsp; Q = 0</p>

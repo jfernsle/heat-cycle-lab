@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id)
 // Switch views without rebuilding the running cycle or clearing a comparison.
-let tsView=false,currentPlot=null,lastPoint=null,showScene=true
+let tsView=false,logView=false,currentPlot=null,lastPoint=null,showScene=true
 function applyTheme(){
  const poly=location.hash!=='#original'
  document.body.classList.toggle('poly',poly)
@@ -10,18 +10,18 @@ function applyTheme(){
 applyTheme()
 window.addEventListener('hashchange',applyTheme)
 $('theme').onclick=()=>{location.hash=location.hash!=='#original'?'original':'calpoly'}
-function view(ts){
- tsView=ts
- $('pv').setAttribute('aria-pressed',!ts)
- $('ts').setAttribute('aria-pressed',ts)
- $('tsHelp').hidden=!ts||!currentPlot
+function view(id){
+ tsView=id==='ts'
+ logView=id==='logPV'
+ for(const el of $('views').children)el.setAttribute('aria-pressed',el.id===id)
+ $('tsHelp').hidden=!tsView||!currentPlot
+ $('logHelp').hidden=!logView||!currentPlot
  if(!currentPlot)return
  const visible=$('cursor').getAttribute('visibility')==='visible'
  $('chart').innerHTML=plot(currentPlot)
  if(visible)plot.locate(lastPoint)
 }
-$('ts').onclick=()=>view(true)
-$('pv').onclick=()=>view(false)
+for(const el of $('views').children)el.onclick=()=>view(el.id)
 
 // The two handles use a shared scale. Keep its endpoints fixed during dragging.
 let dragging=false

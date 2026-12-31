@@ -43,6 +43,7 @@ function controls(z){
  document.querySelector('#palette [data-kind=A]').title='β = '+gases[settings.gas].fraction
  bandView(z)
  $('tsHelp').hidden=!!z.error||!tsView
+ $('logHelp').hidden=!!z.error||!logView
  $('demo').textContent='Try a working '+deviceNames[settings.mode]
  $('compare').hidden=!!z.error
  for(const el of $('modes').children)el.setAttribute('aria-pressed',settings.mode===el.dataset.mode)
@@ -184,7 +185,9 @@ function render(reveal=false){
 }
 function plot({states,strokes,Tmax,Tmin,reverse,cold,hot}){
  const horizontal=tsView?'S':'V',vertical=tsView?'T':'p'
- const axis=key=>{
+ const origin=states[0]
+ const convert=(key,value)=>logView?Math.log(value/origin[key]):value
+ function limits(key){
    const a=states.map(s=>s[key])
    if(key==='T')a.push(cold,hot)
    if(key==='p'){
@@ -192,34 +195,55 @@ function plot({states,strokes,Tmax,Tmin,reverse,cold,hot}){
      if(cold<Tmin)a.push(R*cold/Math.min(...volumes))
      if(hot>Tmax+1e-7)a.push(R*hot/Math.max(...volumes))
    }
-   const lo=Math.min(...a),hi=Math.max(...a)
-   const raw=(hi-lo)/5,base=10**Math.floor(Math.log10(raw))
-   const step=base*[1,2,2.5,5,10].find(x=>x>=raw/base)
-   const min=key==="S"?lo-(hi-lo)*.12:Math.max(lo*.4,lo-(hi-lo)*.12),max=hi+(hi-lo)*.12
-   const ticks=[]
-   for(let x=Math.ceil(min/step)*step;x<=max;x+=step)ticks.push(+x.toFixed(3))
-   return {min,max,ticks}
+   const lo=convert(key,Math.min(...a)),hi=convert(key,Math.max(...a))
+   const pad=(hi-lo)*.12
+   return {min:logView||key==='S'?lo-pad:Math.max(lo*.4,lo-pad),max:hi+pad}
  }
- const v=axis(horizontal),p=axis(vertical)
- const X=x=>84+562*(x-v.min)/(v.max-v.min),Y=y=>378-336*(y-p.min)/(p.max-p.min)
- let svg='<svg viewBox="0 0 680 460" role="img" aria-label="'+(reverse?'Counterclockwise':'Clockwise')+(tsView?' temperature versus entropy':' pressure versus volume')+' cycle. State values follow in the table." fill="#435f72" text-anchor="middle"><defs><clipPath id="bounds"><rect x="84" y="42" width="562" height="336"/></clipPath></defs>'
+ function ticks({min,max},count){
+   const raw=(max-min)/count,base=10**Math.floor(Math.log10(raw))
+   const step=base*[1,2,2.5,5,10].find(x=>x>=raw/base)
+   const values=[]
+   for(let i=Math.ceil(min/step);i*step<=max;i++)values.push(+(i*step).toFixed(5))
+   return values
+ }
+ const v=limits(horizontal),p=limits(vertical)
+ if(logView){
+   // Match pixels per natural-log unit so parallel slopes and angles are visible.
+   const unit=Math.max((v.max-v.min)/562,(p.max-p.min)/336)
+   for(const [axis,px] of [[v,562],[p,336]]){
+     const mid=(axis.min+axis.max)/2
+     axis.min=mid-unit*px/2
+     axis.max=mid+unit*px/2
+   }
+ }
+ const xPixel=x=>84+562*(x-v.min)/(v.max-v.min),yPixel=y=>378-336*(y-p.min)/(p.max-p.min)
+ const X=x=>xPixel(convert(horizontal,x)),Y=y=>yPixel(convert(vertical,y))
+ let svg='<svg viewBox="0 0 680 460" role="img" aria-label="'+(reverse?'Counterclockwise':'Clockwise')+(tsView?' temperature versus entropy':logView?' log pressure versus log volume':' pressure versus volume')+' cycle. State values follow in the table." fill="#435f72" text-anchor="middle"><defs><clipPath id="bounds"><rect x="84" y="42" width="562" height="336"/></clipPath></defs>'
  const txt=(x,y,t,attr='')=>'<text x="'+x+'" y="'+y+'" '+attr+'>'+t+'</text>'
  const path=(d,attr)=>'<path d="'+d+'" '+attr+'/>'
- for(const x of v.ticks)svg+=path('M'+X(x)+' 42v336','stroke="#e2e9ed"')+txt(X(x),402,x)
- for(const y of p.ticks)svg+=path('M84 '+Y(y)+'h562','stroke="#e2e9ed"')+txt(72,Y(y)+5,y,'text-anchor="end"')
- svg+=path('M84 42v336h562','stroke="#7d919d" fill="none"')+txt(365,434,tsView?'Gas entropy relative to state 1 (J/K)':'Volume (L)')+txt(0,0,tsView?'Temperature (K)':'Pressure (kPa)','transform="translate(20 210) rotate(-90)"')
+ for(const x of ticks(v,8))svg+=path('M'+xPixel(x)+' 42v336','stroke="#e2e9ed"')+txt(xPixel(x),402,x)
+ for(const y of ticks(p,6))svg+=path('M84 '+yPixel(y)+'h562','stroke="#e2e9ed"')+txt(72,yPixel(y)+5,y,'text-anchor="end"')
+ svg+=path('M84 42v336h562','stroke="#7d919d" fill="none"')+txt(365,434,tsView?'Gas entropy relative to state 1 (J/K)':logView?'ln(V/V₁)':'Volume (L)')+txt(0,0,tsView?'Temperature (K)':logView?'ln(p/p₁)':'Pressure (kPa)','transform="translate(20 210) rotate(-90)"')
  const sample=f=>Array.from({length:101},(_,j)=>f(j/100))
  const tags=[]
  svg+=txt(155,20,'Cold · '+cold+' K','fill="#12649d" font-weight="600"')+
    txt(360,20,'Hot · '+hot+' K','fill="#b84112" font-weight="600"')+
    txt(552,20,!concealed&&strokes.some(s=>s.bad)?'✕  Uphill heat':'','fill="#b51d44"')
  for(const [T,color,tag] of [[cold,'#12649d','Tc'],[hot,'#b84112','Th']]){
-   const left=Math.max(v.min,R*T/p.max),right=Math.min(v.max,R*T/p.min)
-   const curve=tsView?sample(t=>[84+562*t,Y(T)]):sample(t=>{const x=left*(right/left)**t;return [X(x),Y(R*T/x)]})
+   let curve
+   if(tsView)curve=sample(t=>[84+562*t,Y(T)])
+   else if(logView){
+     const c=Math.log(T/origin.T)
+     const left=Math.max(v.min,c-p.max),right=Math.min(v.max,c-p.min)
+     curve=sample(t=>{const x=left+(right-left)*t;return [xPixel(x),yPixel(c-x)]})
+   }else{
+     const left=Math.max(v.min,R*T/p.max),right=Math.min(v.max,R*T/p.min)
+     curve=sample(t=>{const x=left*(right/left)**t;return [X(x),Y(R*T/x)]})
+   }
    svg+=path('M'+curve.join('L'),'fill="none" clip-path="url(#bounds)" stroke="'+color+'" stroke-dasharray="7 5" stroke-width="2.6"')
    let best=-1,point
    for(const [x,y] of curve){
-     const dist=Math.min(...states.map(s=>Math.hypot(x-X(s.V),y-Y(s.p))),...tags.map(t=>Math.hypot(x-t.x,y-t.y)))
+     const dist=Math.min(...states.map(s=>Math.hypot(x-X(s[horizontal]),y-Y(s[vertical]))),...tags.map(t=>Math.hypot(x-t.x,y-t.y)))
      const score=Math.min(60,dist,3*(x-84),3*(646-x),3*(y-42),3*(378-y))+(T===cold?-x:x)*.025
      if(score>best){best=score;point={x,y,color,tag}}
    }
